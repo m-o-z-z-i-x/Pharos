@@ -12,8 +12,14 @@ Browser extension for Chrome and Firefox that checks your accounts every few min
 
 <a href="https://addons.mozilla.org/en-US/firefox/addon/pharos/">
   <picture>
-    <source srcset="https://i.imgur.com/ZluoP7T.png">
-    <img height="50" src="https://i.imgur.com/4PobQqE.png" alt="Get Pharos for Firefox on Firefox Add-ons">
+    <source srcset="https://i.imgur.com/ZluoP7T.png" media="(prefers-color-scheme: dark)">
+    <img height="50" src="https://i.imgur.com/4PobQqE.png" alt="Firefox add-ons">
+  </picture>
+</a>
+<a href="https://chrome.google.com/webstore/detail/giippbhlcedhaneeknhopmbmabpbiahm">
+  <picture>
+    <source srcset="https://i.imgur.com/XBIE9pk.png" media="(prefers-color-scheme: dark)">
+      <img height="50" src="https://i.imgur.com/oGxig2F.png" alt="Chrome Web Store">
   </picture>
 </a>
 <br>
@@ -52,7 +58,7 @@ Browser extension for Chrome and Firefox that checks your accounts every few min
 ## 📦 Install
 
 - **Firefox** - Install it from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/pharos/): it works in Firefox 128 and newer, on a computer and on Android, and updates by itself. The same signed `.xpi` file is attached to every [release](https://github.com/m-o-z-z-i-x/Pharos/releases/latest): open it in Firefox and confirm the installation
-- **Chrome** - The Chrome Web Store comes later. Until then take `Pharos-…-Chrome.zip` from the [latest release](https://github.com/m-o-z-z-i-x/Pharos/releases/latest), unpack it, open `chrome://extensions`, turn on «Developer mode», press «Load unpacked» and pick the unpacked folder. Chrome does not update such an extension by itself: for a newer version repeat these steps
+- **Chrome** - Install it from the [Chrome Web Store](https://chrome.google.com/webstore/detail/giippbhlcedhaneeknhopmbmabpbiahm): it works in Chrome 116 and newer (and in other Chromium browsers) and updates by itself. The same build is attached to every [release](https://github.com/m-o-z-z-i-x/Pharos/releases/latest) as `Pharos-…-Chrome.zip`: unpack it, open `chrome://extensions`, turn on «Developer mode», press «Load unpacked» and pick the unpacked folder; Chrome does not update such an extension by itself
 
 > [!TIP]
 >
@@ -239,6 +245,7 @@ A check loads only what the counters need: the account name is read once, when c
 
 **Done**
 - [x] **Firefox Add-ons** - The extension passed the review and is published in the store
+- [x] **Chrome Web Store** - The extension passed the review and is published in the store
 - [x] **More services** - X (Twitter), LinkedIn, Instagram, Threads, Reddit, Pinterest, Medium, Dev.to, daily.dev, GitHub, GitLab, YouTube, Yandex Mail, Habr, Twitch, Notion, Facebook
 - [x] **Direct messages on Instagram** - Counted from the list of chats the way the site makes its badge
 - [x] **Direct messages on Threads** - The same mailbox: unread chats that are not muted
