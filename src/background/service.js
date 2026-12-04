@@ -16,6 +16,12 @@ import { t } from "@/i18n";
 
 const LOGIN_TIMEOUT_MS = 10 * 60_000;
 
+// services restored from a backup side by side, as many as the checks run at once
+const RESTORE_LANES = 5;
+
+// an account that was never signed in: from a backup, or one a check broke before its first sign-in
+const isWaiting = (account) => account.placeholder || ((account.state === "login" || account.state === "broken") && !account.baselined);
+
 const publicAccount = ({ auth, ...rest }) => ({ ...rest, isNew: isNew(rest) });
 
 const serviceMeta = (driver) => ({
@@ -42,7 +48,26 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
   };
 
   const nameOf = (account) => registry.get(account.serviceId)?.name ?? account.serviceId;
-  const hostsOf = (account) => registry.get(account.serviceId)?.hosts({ ...account.auth, auth: account.auth }) ?? [];
+
+  /**
+   * take the access to these sites back, each on its own: the browser refuses a whole call that names a required permission
+   * (the dev build holds its local server), and one site that will not go must not keep the others
+   * @param origins - match patterns
+   */
+  async function revokeSites(origins) {
+    const required = new Set(browser.runtime?.getManifest?.().host_permissions ?? []);
+
+    await Promise.all([...new Set(origins)].filter((origin) => origin !== "<all_urls>" && !required.has(origin)).map((origin) => browser.permissions.remove({ origins: [origin] }).catch(() => false)));
+  }
+
+  // an account still waiting for its server has no address to give: that must not stop a removal or the wipe
+  const hostsOf = (account) => {
+    try {
+      return registry.get(account.serviceId)?.hosts({ ...account.auth, auth: account.auth }) ?? [];
+    } catch {
+      return [];
+    }
+  };
 
   async function refreshBadge() {
     const { accounts, settings } = await store.getAll();
@@ -62,7 +87,8 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
   async function check(only) {
     const { accounts, settings } = await store.getAll();
     const quiet = isQuiet(settings, new Date(now()));
-    const result = await runDue({ now: now(), accounts, getDriver: (id) => registry.get(id), ctx, quiet, sleep, only });
+    // an account of a backup that was never signed in has no token: checking it would only break it
+    const result = await runDue({ now: now(), accounts: accounts.filter((account) => !account.placeholder), getDriver: (id) => registry.get(id), ctx, quiet, sleep, only });
 
     await store.putAccounts(result.accounts);
     await store.pushDigest(result.toDigest);
@@ -163,7 +189,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     const field = driver.fields?.[0];
 
     // an account still waiting for its sign-in is this very connect, not a second account of the service
-    const placeholderOf = (accounts) => accounts.find((candidate) => candidate.serviceId === serviceId && candidate.state === "login" && candidate.label === driver.name && (!field || String(candidate.auth?.[field.key]) === String(input?.[field.key] ?? field.default ?? "")));
+    const placeholderOf = (accounts) => accounts.find((candidate) => candidate.serviceId === serviceId && isWaiting(candidate) && candidate.label === driver.name && (!field || String(candidate.auth?.[field.key]) === String(input?.[field.key] ?? field.default ?? "")));
 
     try {
       const { auth, label } = await driver.connect(ctx, input ?? {});
@@ -177,7 +203,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
       // signed in on the site already: the waiting account is finished here instead of being reported as added twice
       if (placeholder) {
-        await store.putAccount({ ...placeholder, auth, label, state: "pending", error: null, awaitingLogin: null, nextCheckAt: 0 });
+        await store.putAccount({ ...placeholder, auth, label, state: "pending", error: null, awaitingLogin: null, nextCheckAt: 0, placeholder: false });
         await check([placeholder.id]);
 
         if (placeholder.awaitingLogin?.tabId != null) await browser.tabs.remove(placeholder.awaitingLogin.tabId).catch(() => {});
@@ -254,7 +280,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
           continue;
         }
 
-        await store.putAccount({ ...account, auth, label, state: "pending", error: null, awaitingLogin: null, nextCheckAt: 0 });
+        await store.putAccount({ ...account, auth, label, state: "pending", error: null, awaitingLogin: null, nextCheckAt: 0, placeholder: false });
         await check([account.id]);
 
         if (account.awaitingLogin.tabId != null) await browser.tabs.remove(account.awaitingLogin.tabId).catch(() => {});
@@ -313,7 +339,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     const stillUsed = new Set(accounts.filter((account) => account.id !== id).flatMap(hostsOf));
     const free = hostsOf(gone).filter((host) => !stillUsed.has(host));
 
-    if (free.length) await browser.permissions.remove({ origins: free }).catch(() => false);
+    await revokeSites(free);
 
     await refreshBadge();
 
@@ -340,26 +366,191 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     return { ok: true };
   }
 
-  async function importSettings({ json }) {
+  // the fields a person types or picks to connect, minus passwords: enough to connect the same account again
+  const inputOf = (account) => {
+    const input = {};
+
+    for (const field of registry.get(account.serviceId)?.fields ?? []) {
+      if (field.kind !== "password" && account.auth?.[field.key] != null) input[field.key] = String(account.auth[field.key]);
+    }
+
+    return input;
+  };
+
+  const readBackup = (json) => {
     let data;
 
-    try { data = JSON.parse(json); } catch { return { ok: false, error: "parse" }; }
+    try { data = JSON.parse(json); } catch { return { error: "parse" }; }
 
-    if (data?.format !== EXPORT_FORMAT) return { ok: false, error: "format" };
+    return data?.format === EXPORT_FORMAT ? { data } : { error: "format" };
+  };
+
+  // a service with one account per browser has the same account whatever its name became
+  const ownOf = (accounts, imported) => {
+    const multi = registry.get(imported.serviceId)?.multi;
+
+    return accounts.find((account) => !isWaiting(account) && account.serviceId === imported.serviceId && (!multi || account.label?.toLowerCase() === imported.label?.toLowerCase()));
+  };
+
+  const withImported = (account, imported) => ({
+    ...account,
+    prefs: imported.prefs ?? account.prefs,
+    interval: imported.interval ?? account.interval,
+    extras: imported.extras ?? account.extras,
+    enabled: imported.enabled ?? account.enabled,
+  });
+
+  // the account of a file waits for its sign-in like one from the «Add» button that found the site signed out
+  const placeholderFor = (accounts, imported, driver) => {
+    const field = driver.fields?.[0];
+    const value = String(imported.input?.[field?.key] ?? field?.default ?? "");
+
+    return accounts.find((account) => account.serviceId === imported.serviceId && isWaiting(account) && account.label === driver.name && (!field || String(account.auth?.[field.key]) === value));
+  };
+
+  const newPlaceholder = (driver, imported, interval) => {
+    const field = driver.fields?.[0];
+    const auth = field ? { [field.key]: String(imported.input?.[field.key] ?? field.default ?? "") } : {};
+
+    return { ...createAccount({ serviceId: imported.serviceId, label: driver.name, auth, interval, defaults: driver.defaults }), state: "login", error: { kind: "login" }, placeholder: true };
+  };
+
+  async function importSettings({ json }) {
+    const { data, error } = readBackup(json);
+
+    if (error) return { ok: false, error };
 
     await store.putSettings(data.settings ?? {});
 
-    const { accounts } = await store.getAll();
+    const stored = await store.getAll();
+    const { settings } = stored;
     const missing = [];
 
-    for (const imported of data.accounts ?? []) {
-      const own = accounts.find((account) => account.serviceId === imported.serviceId && account.label === imported.label);
+    // an earlier import left empty accounts of api services that nobody could finish: they go, the service is asked for again below
+    for (const account of stored.accounts) {
+      const driver = registry.get(account.serviceId);
 
-      if (own) await store.putAccount({ ...own, prefs: imported.prefs ?? own.prefs, interval: imported.interval ?? own.interval, extras: imported.extras ?? own.extras });
-      else missing.push({ serviceId: imported.serviceId, label: imported.label });
+      if (driver && driver.method !== "browser" && isWaiting(account) && account.label === driver.name) await store.removeAccount(account.id);
     }
 
+    const { accounts } = await store.getAll();
+
+    for (const imported of data.accounts ?? []) {
+      const own = ownOf(accounts, imported);
+      const driver = registry.get(imported.serviceId);
+      const browserSide = driver?.method === "browser";
+
+      if (own) {
+        await store.putAccount(withImported(own, imported));
+        continue;
+      }
+
+      // auto: the browser's own sign-in is enough, so such a service waits in the list for it;
+      // an api service needs a password or a token that never goes into the file: it is only named, the person connects it
+      if (browserSide) {
+        const waiting = placeholderFor(accounts, imported, driver);
+
+        if (waiting) {
+          // one a past check broke is waiting again, as a new one would be
+          await store.putAccount({ ...withImported(waiting, imported), placeholder: true, state: "login", error: { kind: "login" } });
+        } else {
+          const placeholder = withImported(newPlaceholder(driver, imported, settings.defaultInterval), imported);
+
+          await store.putAccount(placeholder);
+          accounts.push(placeholder);
+        }
+      }
+
+      missing.push({ serviceId: imported.serviceId, label: imported.label, name: driver?.name ?? imported.label, auto: browserSide });
+    }
+
+    await refreshBadge();
+
     return { ok: true, missing };
+  }
+
+  // the number of an account on a multi-account site can change between browsers, so it is found again by its name;
+  // signed out of the site at all, the saved number waits for a sign-in like a fresh connect does
+  async function restoreInput(driver, imported, lists = new Map()) {
+    const field = driver.fields?.[0]?.key;
+    const saved = imported.input ?? {};
+
+    if (!driver.multi || !field || !driver.listAccounts || !imported.label || imported.label === driver.name) return saved;
+
+    try {
+      if (!lists.has(driver.id)) lists.set(driver.id, driver.listAccounts(ctx));
+
+      const list = await lists.get(driver.id);
+      const found = list.find((item) => item.label?.toLowerCase() === imported.label.toLowerCase());
+
+      if (found) return { ...saved, [field]: found.value };
+
+      return list.some((item) => item.label) ? null : saved;
+    } catch {
+      return saved;
+    }
+  }
+
+  /**
+   * finish the accounts that a backup left waiting for their sign-in, all at once, with the sign-ins the browser already has
+   * services go side by side, the accounts of one service one by one, as the checks do
+   * @return lists of service names: connected, still waiting for a sign-in on the site, failed
+   */
+  async function restoreAccounts({ json }) {
+    const { data, error } = readBackup(json);
+
+    if (error) return { ok: false, error };
+
+    const result = { ok: true, connected: [], login: [], failed: [] };
+    const outcomes = [];
+    const groups = new Map();
+    // the list of the accounts on a site is asked once, whoever of the file needs it
+    const lists = new Map();
+
+    (data.accounts ?? []).forEach((imported, index) => {
+      if (registry.get(imported.serviceId)?.method === "browser") groups.set(imported.serviceId, [...(groups.get(imported.serviceId) ?? []), { imported, index }]);
+    });
+
+    const restoreOne = async ({ imported, index }) => {
+      const driver = registry.get(imported.serviceId);
+      const waiting = placeholderFor((await store.getAll()).accounts, imported, driver);
+
+      if (!waiting) return;
+
+      const field = driver.fields?.[0]?.key;
+      const input = await restoreInput(driver, imported, lists);
+
+      // that account of the site is not signed in here: connecting its old number would add somebody else
+      if (!input) { outcomes[index] = { list: "login", name: driver.name }; return; }
+
+      // the number can differ in this browser: the waiting account follows it, so the connect finishes this very account
+      if (field && String(input[field]) !== String(waiting.auth?.[field])) await store.putAccount({ ...waiting, auth: { ...waiting.auth, [field]: String(input[field]) } });
+
+      const connected = await connect({ serviceId: imported.serviceId, input, fromQueue: true });
+
+      // the same account is connected already: the waiting copy is not needed
+      if (connected.error === "duplicate") await store.removeAccount(waiting.id);
+
+      const list = connected.status === "ok" || connected.error === "duplicate" ? "connected" : connected.status === "login-required" ? "login" : "failed";
+
+      outcomes[index] = { list, name: driver.name };
+    };
+
+    const queue = [...groups.values()];
+    const lane = async () => {
+      while (queue.length) for (const item of queue.shift()) await restoreOne(item);
+    };
+
+    await Promise.all(Array.from({ length: Math.min(RESTORE_LANES, queue.length) }, lane));
+
+    // the answer keeps the order of the file, not the order the sites answered in
+    for (const outcome of outcomes) {
+      if (outcome && !result[outcome.list].includes(outcome.name)) result[outcome.list].push(outcome.name);
+    }
+
+    await refreshBadge();
+
+    return result;
   }
 
   async function getState() {
@@ -444,8 +635,9 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     setAccount: (message) => exclusive(() => setAccount(message)),
     removeAccount: (message) => exclusive(() => removeAccount(message)),
     flushDigest: () => exclusive(() => flushDigest({ force: true })),
-    exportSettings: async () => ({ ok: true, json: await store.exportSettings() }),
+    exportSettings: async () => ({ ok: true, json: await store.exportSettings(inputOf) }),
     importSettings: (message) => exclusive(() => importSettings(message)),
+    restoreAccounts: (message) => exclusive(() => restoreAccounts(message)),
 
     // the rules as downloaded, for the read-only view in the settings
     getRules: async () => {
@@ -494,11 +686,24 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
     wipe: () => exclusive(async () => {
       const { accounts } = await store.getAll();
-      const origins = [...new Set(accounts.flatMap(hostsOf))];
+      // every site the browser has granted, not only those of the accounts left: an account removed earlier leaves its access behind
+      const granted = (await Promise.resolve(browser.permissions.getAll?.()).catch(() => null))?.origins ?? [];
 
-      if (origins.length) await browser.permissions.remove({ origins }).catch(() => false);
+      await revokeSites([...accounts.flatMap(hostsOf), ...granted]);
+
+      // sign-in tabs the extension opened are of no use without their accounts
+      for (const account of accounts) {
+        if (account.awaitingLogin?.tabId != null) await browser.tabs.remove(account.awaitingLogin.tabId).catch(() => {});
+      }
 
       await store.wipe();
+      await memory.remove(pendingKey);
+      await browser.alarms?.clearAll?.();
+
+      const shown = await Promise.resolve(browser.notifications?.getAll?.()).catch(() => null);
+
+      for (const id of Object.keys(shown ?? {})) await Promise.resolve(browser.notifications.clear(id)).catch(() => {});
+
       await refreshBadge();
 
       return { ok: true };

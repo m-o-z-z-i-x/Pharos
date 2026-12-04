@@ -8,9 +8,11 @@
   // IMPORTS
   // ---------------------------------------------------------------------------
   import { computed, onMounted, ref } from "vue";
+  import { browser } from "wxt/browser";
   import { useI18n } from "@/i18n/vue.js";
   import { INTERVALS } from "@/core/model.js";
   import { appStore } from "@/ui/stores/app.js";
+  import { hostsFor } from "@/ui/hosts.js";
   import BaseSegmented from "@/ui/components/BaseSegmented.vue";
   import BaseHint from "@/ui/components/BaseHint.vue";
 
@@ -19,12 +21,13 @@
   const { t } = useI18n();
   const app = appStore();
   const fileInput = ref(null);
-  const message = ref("");
-  const failed = ref(false);
+  // offer: services of the loaded file that connect from the browser's sign-in; manual: those that need it by hand
+  const backup = app.backup;
 
   // COMPUTED
   // ---------------------------------------------------------------------------
   const settings = computed(() => app.settings);
+  const message = computed(() => backup.notes.map(({ key, list }) => t(`opt.general.${key}`, list ? { list: list.join(", ") } : {})).join(". "));
 
   // METHODS
   // ---------------------------------------------------------------------------
@@ -43,16 +46,23 @@
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
 
-  const say = (text, bad = false) => {
-    message.value = text;
-    failed.value = bad;
+  /**
+   * shows the message of the backup section
+   * @param notes - [{ key, list }]: dictionary keys under opt.general and the names to put into them
+   * @param bad - the message tells of a failure
+   */
+  const say = (notes, bad = false) => {
+    backup.notes = notes;
+    backup.bad = bad;
   }
+
+  const note = (key, list) => [{ key, list }];
 
   // the file is built in the page and handed to the browser download, nothing leaves the computer
   const saveFile = async () => {
     const exported = await app.act("exportSettings");
 
-    if (!exported?.json) return say(t("opt.general.saveError"), true);
+    if (!exported?.json) return say(note("saveError"), true);
 
     const url = URL.createObjectURL(new Blob([exported.json], { type: "application/json" }));
     const link = Object.assign(document.createElement("a"), { href: url, download: `pharos-backup-${today()}.json` });
@@ -61,8 +71,18 @@
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    say(t("opt.general.saved"));
+    say(note("saved"));
   }
+
+  const importError = (error) => note(`importError.${error === "format" ? "format" : "parse"}`);
+  const offerLabels = () => backup.offer.map((item) => item.label);
+
+  // a plain array computed at once: the permission request has to stay inside the click
+  const offerOrigins = () => [...new Set(backup.offer.flatMap(({ serviceId }) => {
+    const service = app.services.find((candidate) => candidate.id === serviceId);
+
+    return service ? hostsFor(service) : [];
+  }))];
 
   // the input is reset so choosing the same file again still fires change
   const loadFile = async (event) => {
@@ -72,10 +92,59 @@
 
     if (!file) return;
 
-    const imported = await app.act("importSettings", { json: await file.text() });
+    const json = await file.text();
+    const imported = await app.act("importSettings", { json });
 
-    if (!imported.ok) return say(t(`opt.general.importError.${imported.error === "format" ? "format" : "parse"}`), true);
-    say(imported.missing?.length ? t("opt.general.importMissing", { list: imported.missing.map((missing) => missing.label).join(", ") }) : t("opt.general.imported"));
+    if (!imported.ok) return say(importError(imported.error), true);
+
+    const missing = imported.missing ?? [];
+
+    backup.manual = missing.filter((item) => !item.auto).map((item) => item.name);
+    backup.offer = missing.filter((item) => item.auto).map(({ serviceId, name }) => ({ serviceId, label: name }));
+
+    if (!backup.offer.length) return say(backup.manual.length ? note("importMissing", backup.manual) : note("imported"));
+
+    // the services are added and wait for a sign-in; «Connect» finishes all of them that the browser is signed in to
+    backup.json = json;
+    say([{ key: "restoreOffer", list: [...new Set(offerLabels())] }, ...(backup.manual.length ? [{ key: "restoreManual", list: backup.manual }] : [])]);
+  }
+
+  // after a reinstall the browser forgets the access to the sites: one request covers every service of the file
+  const allowAndRestore = async () => {
+    let granted = false;
+
+    try {
+      granted = await browser.permissions.request({ origins: offerOrigins() });
+    } catch (thrown) {
+      console.error("permissions.request failed", thrown);
+    }
+
+    if (!granted) return say(note("restoreDenied"), true);
+
+    await restore();
+  }
+
+  const restore = async () => {
+    backup.busy = true;
+    say(note("restoreBusy"));
+
+    const result = await app.act("restoreAccounts", { json: backup.json });
+
+    backup.busy = false;
+
+    if (!result.ok) return say(note("restoreFailed", offerLabels()), true);
+
+    backup.offer = [];
+    backup.json = "";
+
+    const notes = [
+      { key: "restored", list: result.connected },
+      { key: "restoreLogin", list: result.login },
+      { key: "restoreFailed", list: result.failed },
+      { key: "restoreManual", list: backup.manual },
+    ].filter(({ list }) => list?.length);
+
+    say(notes.length ? notes : note("imported"), Boolean(result.failed?.length));
   }
 
   // HOOKS
@@ -130,10 +199,11 @@
       <div class="row2">
         <button class="btn" type="button" data-act="save" @click="saveFile">{{ t("opt.general.save") }}</button>
         <button class="btn ghost" type="button" data-act="load" @click="fileInput.click()">{{ t("opt.general.load") }}</button>
+        <button v-if="backup.offer.length" class="btn" type="button" data-act="restore" :disabled="backup.busy" @click="allowAndRestore">{{ t("opt.general.restore") }}</button>
         <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="loadFile">
       </div>
 
-      <p v-if="message" class="hint" :class="failed ? 'bad' : 'hi'" role="status">{{ message }}</p>
+      <p v-if="message" class="hint" :class="backup.bad ? 'bad' : 'hi'" role="status">{{ message }}</p>
     </section>
   </div>
 </template>
