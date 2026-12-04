@@ -13,6 +13,9 @@ export const appStore = defineStore("app", {
     toast: "",
     now: Date.now(), // ui clock for "5 min ago" and the countdown
     busy: false,
+    // the backup section of the settings: kept here because a language from the file rebuilds the section
+    // notes are dictionary keys, so the message repaints in the new language; json waits for the click on «Connect»
+    backup: { notes: [], bad: false, offer: [], manual: [], busy: false, json: "" },
   }),
 
   actions: {

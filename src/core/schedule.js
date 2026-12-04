@@ -5,7 +5,7 @@ const WAKE_MIN_MS = 30_000;
 const WAKE_MAX_MS = 60 * 60_000;
 
 export function dueAccounts(accounts, now) {
-  return accounts.filter((account) => account.enabled && (account.nextCheckAt ?? 0) <= now + GROUP_MS);
+  return accounts.filter((account) => account.enabled && !account.placeholder && (account.nextCheckAt ?? 0) <= now + GROUP_MS);
 }
 
 /**
@@ -15,7 +15,8 @@ export function dueAccounts(accounts, now) {
  * @return ms for the alarm
  */
 export function nextWake({ accounts, settings, digest, now, quietChange }) {
-  const moments = accounts.filter((account) => account.enabled).map((account) => account.nextCheckAt ?? 0);
+  // an account waiting for its first sign-in has nothing to check, so it does not wake the worker
+  const moments = accounts.filter((account) => account.enabled && !account.placeholder).map((account) => account.nextCheckAt ?? 0);
 
   if (digest.length) moments.push((settings.lastDigestAt ?? 0) + settings.digestEvery * 60_000);
   if (quietChange) moments.push(quietChange);
