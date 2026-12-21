@@ -82,6 +82,10 @@
     await app.act("markSeen", { accountId: account.id });
   }
 
+  // only what the current filter shows: a hidden service must not open by surprise
+  const importantOf = (section) => section.entries.flatMap((entry) => entry.accounts).filter((account) => account.isNew).map((account) => account.id);
+  const openImportant = (section) => app.act("openImportant", { ids: importantOf(section) });
+
   // the moon is pressed whenever quiet is really on, by hand or by the hours; pressing it during the hours
   // pauses them until the window ends, pressing it again later turns quiet on by hand
   const toggleQuiet = () => {
@@ -121,7 +125,7 @@
 
         <div v-if="visible.length" class="list">
           <template v-for="section in visible" :key="section.key">
-            <div class="group-t" :class="{ fresh: section.key === 'new' }">{{ section.key === "new" ? t("list.newGroup") : t(`groups.${section.key}`) }}</div>
+            <div class="group-t" :class="{ fresh: section.key === 'new' }"><span class="grow">{{ section.key === "new" ? t("list.newGroup") : t(`groups.${section.key}`) }}</span><button v-if="section.key === 'new' && importantOf(section).length" class="linkbtn" type="button" data-act="open-important" :title="t('list.openImportantHint')" @click="openImportant(section)">{{ t("list.openImportant") }}</button></div>
 
             <template v-for="entry in section.entries" :key="entry.serviceId">
               <AccountGroup v-if="entry.accounts.length > 1" :accounts="entry.accounts" :service="app.serviceOf(entry.serviceId)" :now="app.now" @open="open" @read="read" @configure="emit('configure', $event)" />
