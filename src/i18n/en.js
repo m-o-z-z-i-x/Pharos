@@ -171,6 +171,7 @@ export default {
     snooze: "The service stays silent until the chosen time and is then checked again by itself. Quiet mode and other services are not affected",
     interval: "How often the extension visits the service. More often means faster news but more load on the site",
     quiet: "No sound or notifications during this time, everything waits for the digest",
+    weekend: "A weekend is Saturday and Sunday by their mornings: the night from Friday to Saturday is already a weekend one, from Sunday to Monday a workday one",
     backup: "A file with settings and the service list. Passwords and sign-ins never go into it",
     badge: "The number on the extension icon in the browser toolbar",
     digest: "Quiet events arrive as one notification this often",
@@ -193,7 +194,7 @@ export default {
 
     general: {
       interval: "Default check interval", intervalSub: "How often new services are checked. Each one can have its own",
-      quiet: "Quiet hours", quietSub: "Quiet mode turns on by itself at this time and off at its end: no sound, everything goes to the digest", on: "Turn on by schedule", from: "from", to: "to",
+      quiet: "Quiet hours", quietSub: "Quiet mode turns on by itself at this time and off at its end: no sound, everything goes to the digest", on: "Turn on by schedule", from: "from", to: "to", split: "Other hours on weekends", workdays: "Workdays", weekends: "Weekends",
       look: "Appearance", lookSub: "Language of the window, notifications and settings, and the interface color", lang: "Language",
       theme: "Theme", dark: "Dark", light: "Light",
       backup: "Backup", backupSub: "Saves the list of connected services and all settings to a file: intervals, modes, sounds, quiet hours. Useful when moving to another browser or after reinstalling",
