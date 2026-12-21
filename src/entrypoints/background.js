@@ -69,6 +69,12 @@ export default defineBackground(() => {
     return service.handle(message);
   }, (message) => message?.target !== "offscreen"));
 
+  // the browser tells the address of a tab only for the sites the person has granted, others come without one
+  const lookAt = (tab) => { if (tab?.active && tab.url?.startsWith("http")) ready.then(() => service.siteOpened(tab.url)).catch(() => {}); };
+
+  browser.tabs.onUpdated.addListener((id, change, tab) => { if (change.url || change.status === "complete") lookAt(tab); });
+  browser.tabs.onActivated.addListener(({ tabId }) => { browser.tabs.get(tabId).then(lookAt).catch(() => {}); });
+
   // a permission was granted: finish a connect whose popup was closed by the browser prompt
   browser.permissions?.onAdded?.addListener(() => { ready.then(() => service.resumeConnect()); });
 

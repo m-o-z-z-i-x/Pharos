@@ -179,6 +179,7 @@ export default {
     snooze: "The service stays silent until the chosen time and is then checked again by itself. Quiet mode and other services are not affected",
     interval: "How often the extension visits the service. More often means faster news but more load on the site",
     quiet: "No sound or notifications during this time, everything waits for the digest",
+    readOnOpen: "Works for the sites you gave access to. Bluesky and Matrix open at other addresses: mark them in the popup. Any page of the site counts as opening it",
     weekend: "A weekend is Saturday and Sunday by their mornings: the night from Friday to Saturday is already a weekend one, from Sunday to Monday a workday one",
     backup: "A file with settings and the service list. Passwords and sign-ins never go into it",
     badge: "The number on the extension icon in the browser toolbar",
@@ -224,6 +225,7 @@ export default {
       sounds: { soft: "Soft", short: "Short", double: "Double" },
       show: "Notification content", sender: "Show the sender name when the service provides it", noText: "The extension never stores or shows message texts",
       problemsOn: "Tell me when a service stops being checked",
+      read: "Read marks", readSub: "When you open the site of a service in a tab, its news is marked as read and the number on the icon goes down", readOn: "Mark when the site is opened",
     },
 
     accounts: {

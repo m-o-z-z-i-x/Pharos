@@ -2,6 +2,7 @@
 // -----------------------------------------------------------------------------
 import { createAccount, TYPES, MAX_ACCOUNTS } from "@/core/model.js";
 import { markSeen, isNew } from "@/core/diff.js";
+import { openedAccounts, hasFresh } from "@/core/opened.js";
 import { badgeFor } from "@/core/badge.js";
 import { isQuiet, nextQuietChange } from "@/core/quiet.js";
 import { nextWake, isSnoozed, snoozeEnd } from "@/core/schedule.js";
@@ -309,6 +310,26 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     }
 
     if (!waiting.length || !(await store.getAll()).accounts.some((account) => account.awaitingLogin)) await browser.alarms?.clear?.("login");
+  }
+
+  /** the person looks at the site of a service: what it had is read, as after «mark as read» */
+  async function siteOpened(url) {
+    const { accounts, settings } = await store.getAll();
+
+    if (!settings.readOnOpen) return;
+
+    const siteOf = (account) => {
+      const driver = registry.get(account.serviceId);
+
+      return driver && { openUrl: driver.openUrl(account), hosts: driver.rule ? driver.hosts({}) : [], numbered: Boolean(driver.rule && driver.multi) };
+    };
+
+    const read = openedAccounts(url, accounts.filter((account) => account.enabled && !account.placeholder), siteOf).filter(hasFresh);
+
+    if (!read.length) return;
+
+    await store.putAccounts(read.map(markSeen));
+    await refreshBadge();
   }
 
   async function notificationClicked(id) {
@@ -777,6 +798,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
     loginTick: () => exclusive(() => loginTick()),
     scheduleTick: () => exclusive(scheduleTick),
+    siteOpened: (url) => exclusive(() => siteOpened(url)),
     notificationClicked: (id) => exclusive(() => notificationClicked(id)),
     refreshBadge,
   };

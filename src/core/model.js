@@ -83,6 +83,7 @@ export function defaultSettings() {
     sound: { name: "soft", perType: true },
     showSender: true,
     notifyProblems: true,
+    readOnOpen: true,
     defaultInterval: 5,
   };
 }

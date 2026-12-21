@@ -63,6 +63,10 @@
 
       <p>{{ t("opt.notif.noText") }}</p>
     </section>
+
+    <section class="oc"><h3>{{ t("opt.notif.read") }}<BaseHint :text="t('hint.readOnOpen')" /></h3><p>{{ t("opt.notif.readSub") }}</p>
+      <label class="row2"><input class="sw" type="checkbox" data-act="read" :checked="settings.readOnOpen" @change="set({ readOnOpen: $event.target.checked })">{{ t("opt.notif.readOn") }}</label>
+    </section>
   </div>
 </template>
 
