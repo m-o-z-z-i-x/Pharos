@@ -233,6 +233,10 @@
     flex: 1;
   }
 
+  .group-t .linkbtn {
+    text-decoration: none;
+  }
+
   .group-t:first-child {
     border-top: 0;
   }
