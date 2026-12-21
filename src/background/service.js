@@ -16,6 +16,10 @@ import { t } from "@/i18n";
 
 const LOGIN_TIMEOUT_MS = 10 * 60_000;
 
+// lines of the digest that a system notification shows whole, and that fit the popup without pushing the list away
+const DIGEST_LINES = 4;
+const DIGEST_LINES_POPUP = 3;
+
 // services restored from a backup side by side, as many as the checks run at once
 const RESTORE_LANES = 5;
 
@@ -108,6 +112,18 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     return result;
   }
 
+  // several accounts of one service are told apart by their own names
+  const describerOf = (accounts) => (id) => {
+    const account = accounts.find((candidate) => candidate.id === id);
+
+    if (!account) return null;
+
+    const name = nameOf(account);
+    const alone = accounts.filter((candidate) => candidate.serviceId === account.serviceId).length === 1;
+
+    return { name: alone || !account.label || account.label === name ? name : `${name} ${account.label}`, mail: registry.get(account.serviceId)?.group === "mail" };
+  };
+
   async function flushDigest({ force = false } = {}) {
     const { accounts, settings } = await store.getAll();
 
@@ -118,11 +134,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
     const items = await store.takeDigest();
 
-    const summary = summarizeDigest(items, (id) => {
-      const account = accounts.find((candidate) => candidate.id === id);
-
-      return account ? nameOf(account) : "?";
-    });
+    const summary = summarizeDigest(items, describerOf(accounts), DIGEST_LINES);
 
     if (summary) await notifier.show(buildDigest(summary));
 
@@ -594,7 +606,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
       }),
 
       settings,
-      digestCount: digest.reduce((total, item) => total + item.delta, 0),
+      digest: summarizeDigest(digest, describerOf(accounts), DIGEST_LINES_POPUP),
       nextRunAt: next,
       quiet: isQuiet(settings, new Date(now())),
       services: registry.list().map(serviceMeta),

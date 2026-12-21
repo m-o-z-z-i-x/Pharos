@@ -140,7 +140,7 @@
         <button class="btn" type="button" @click="emit('add')"><BaseIcon name="plus" />{{ t("list.add") }}</button>
       </BaseEmpty>
 
-      <div v-if="app.st?.digestCount" class="banner"><BaseIcon name="heart" /><span class="grow">{{ t("digest.banner", { n: app.st.digestCount }) }}</span><button class="linkbtn" type="button" @click="app.act('flushDigest')">{{ t("digest.now") }}</button></div>
+      <div v-if="app.st?.digest" class="banner digest"><BaseIcon name="heart" /><div class="grow"><strong>{{ t("digest.banner") }}</strong><span v-for="line in app.st.digest.lines" :key="line">{{ line }}</span></div><button class="linkbtn" type="button" @click="app.act('flushDigest')">{{ t("digest.now") }}</button></div>
     </div>
 
     <!-- with nothing connected there is nothing to check, and adding lives in the empty state -->
@@ -230,6 +230,23 @@
 
   .group-t.fresh {
     color: var(--amber);
+  }
+
+  .digest {
+    align-items: flex-start;
+  }
+
+  .digest strong {
+    display: block;
+    color: var(--hi);
+    font-weight: 500;
+  }
+
+  .digest .grow span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .scan .ib :deep(.ic) {
