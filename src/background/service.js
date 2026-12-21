@@ -4,7 +4,7 @@ import { createAccount, TYPES, MAX_ACCOUNTS } from "@/core/model.js";
 import { markSeen, isNew } from "@/core/diff.js";
 import { badgeFor } from "@/core/badge.js";
 import { isQuiet, nextQuietChange } from "@/core/quiet.js";
-import { nextWake } from "@/core/schedule.js";
+import { nextWake, isSnoozed, snoozeEnd } from "@/core/schedule.js";
 import { summarizeDigest } from "@/core/digest.js";
 import { EXPORT_FORMAT } from "@/core/store.js";
 import { runDue } from "./runner.js";
@@ -22,7 +22,12 @@ const RESTORE_LANES = 5;
 // an account that was never signed in: from a backup, or one a check broke before its first sign-in
 const isWaiting = (account) => account.placeholder || ((account.state === "login" || account.state === "broken") && !account.baselined);
 
-const publicAccount = ({ auth, ...rest }) => ({ ...rest, isNew: isNew(rest) });
+// a snoozed account is never "new": it is not checked, its numbers are old
+const publicAccount = ({ auth, ...rest }, now) => {
+  const snoozed = isSnoozed(rest, now);
+
+  return { ...rest, snoozed, isNew: !snoozed && isNew(rest) };
+};
 
 const serviceMeta = (driver) => ({
   id: driver.id, name: driver.name, mono: driver.mono, group: driver.group, method: driver.method,
@@ -72,7 +77,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
   async function refreshBadge() {
     const { accounts, settings } = await store.getAll();
 
-    await setBadge(browser, badgeFor(accounts, settings, isQuiet(settings, new Date(now()))));
+    await setBadge(browser, badgeFor(accounts, settings, isQuiet(settings, new Date(now())), now()));
   }
 
   /** one alarm for the next thing to do; creating it again replaces the old one */
@@ -378,6 +383,24 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     return input;
   };
 
+  /**
+   * silence one account for an hour or until tomorrow's morning; "off" brings it back at once
+   * @param id - account id
+   * @param until - "hour", "tomorrow" or "off"
+   */
+  async function snoozeAccount({ id, until }) {
+    const { accounts, settings } = await store.getAll();
+    const account = accounts.find((candidate) => candidate.id === id);
+
+    if (!account || !["hour", "tomorrow", "off"].includes(until)) return { ok: false, error: "not-found" };
+
+    // bringing it back makes it due now, so the check does not wait for the old schedule
+    await store.putAccount({ ...account, snoozeUntil: until === "off" ? 0 : snoozeEnd(until, settings, new Date(now())), ...(until === "off" ? { nextCheckAt: 0 } : {}) });
+    await refreshBadge();
+
+    return { ok: true };
+  }
+
   const readBackup = (json) => {
     let data;
 
@@ -558,7 +581,8 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     const { accounts, settings, digest } = await store.getAll();
 
     catalogInfo ??= await loadCatalog().catch(() => null);
-    const next = accounts.filter((account) => account.enabled).map((account) => account.nextCheckAt).sort((first, second) => first - second)[0] ?? null;
+    // a snoozed account keeps its old due time: counted in, the window would say "checking" until the snooze ends
+    const next = accounts.filter((account) => account.enabled && !isSnoozed(account, now())).map((account) => account.nextCheckAt).sort((first, second) => first - second)[0] ?? null;
 
     return {
       accounts: accounts.map((account) => {
@@ -566,7 +590,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
         try { openUrl = registry.get(account.serviceId)?.openUrl(account) ?? null; } catch { openUrl = null; }
 
-        return { ...publicAccount(account), openUrl };
+        return { ...publicAccount(account, now()), openUrl };
       }),
 
       settings,
@@ -583,7 +607,8 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
     // "Check now" means now: every enabled account, not only those whose time has come
     checkNow: (message) => exclusive(async () => {
-      const accountIds = message.accountId ? [message.accountId] : (await store.getAll()).accounts.filter((account) => account.enabled).map((account) => account.id);
+      // a snoozed account is left alone even when asked for by name
+      const accountIds = (await store.getAll()).accounts.filter((account) => !isSnoozed(account, now()) && (message.accountId ? account.id === message.accountId : account.enabled)).map((account) => account.id);
 
       if (accountIds.length) await check(accountIds);
 
@@ -634,6 +659,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
     setSettings: (message) => exclusive(async () => { const saved = await store.putSettings(message.patch); await refreshBadge(); return { ok: true, settings: saved }; }),
     setAccount: (message) => exclusive(() => setAccount(message)),
+    snoozeAccount: (message) => exclusive(() => snoozeAccount(message)),
     removeAccount: (message) => exclusive(() => removeAccount(message)),
     flushDigest: () => exclusive(() => flushDigest({ force: true })),
     exportSettings: async () => ({ ok: true, json: await store.exportSettings(inputOf) }),

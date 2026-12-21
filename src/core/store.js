@@ -97,7 +97,7 @@ export const store = {
    */
   async exportSettings(inputOf = () => ({})) {
     const { accounts, settings } = await read();
-    const safe = accounts.map(({ auth, log, counts, seen, error, awaitingLogin, placeholder, ...rest }) => ({ ...rest, input: inputOf({ ...rest, auth }) }));
+    const safe = accounts.map(({ auth, log, counts, seen, error, awaitingLogin, placeholder, snoozeUntil, ...rest }) => ({ ...rest, input: inputOf({ ...rest, auth }) }));
 
     return JSON.stringify({ format: EXPORT_FORMAT, settings, accounts: safe }, null, 2);
   },

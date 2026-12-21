@@ -15,7 +15,7 @@
   import { INTERVALS } from "@/core/model.js";
   import { appStore } from "@/ui/stores/app.js";
   import { reportUrl } from "@/ui/links.js";
-  import { hhmm, logText } from "@/ui/format.js";
+  import { hhmm, logText, untilText } from "@/ui/format.js";
   import BaseIcon from "@/ui/components/BaseIcon.vue";
   import BaseSegmented from "@/ui/components/BaseSegmented.vue";
   import BaseEmpty from "@/ui/components/BaseEmpty.vue";
@@ -69,6 +69,13 @@
     checkingSince.value = null;
   }
 
+  // a service brought back is checked at once, so its old numbers do not linger
+  const snooze = async (until) => {
+    await app.act("snoozeAccount", { id: props.accountId, until });
+
+    if (until === "off") await checkNow();
+  }
+
   const report = () => browser.tabs.create({ url: reportUrl({ service: service.value, account: account.value, version: browser.runtime.getManifest().version }) });
 
   // the first press only asks to confirm, the second one disconnects
@@ -90,7 +97,7 @@
 
       <div class="grow"><h3>{{ service.name }}</h3><small>{{ account.label }}</small></div>
 
-      <button class="ib" :class="{ busy: checkingSince }" type="button" :aria-label="t('list.checkNow')" :title="t('list.checkNow')" :disabled="Boolean(checkingSince)" @click="checkNow"><BaseIcon name="refresh" /></button>
+      <button class="ib" :class="{ busy: checkingSince }" type="button" :aria-label="t('list.checkNow')" :title="t('list.checkNow')" :disabled="Boolean(checkingSince) || account.snoozed" @click="checkNow"><BaseIcon name="refresh" /></button>
     </header>
 
     <div class="pb">
@@ -119,6 +126,18 @@
       </div>
 
       <p v-if="!service.api && account.interval < 5" class="hint warn">{{ t("account.intervalWarn") }}</p>
+
+      <div class="lbl">{{ t("account.snooze") }}<BaseHint :text="t('hint.snooze')" /></div>
+
+      <div v-if="account.snoozed" class="snz">
+        <div class="banner quiet"><BaseIcon name="moon" /><span>{{ t("list.snoozedUntil", { time: untilText(account.snoozeUntil, app.now) }) }}</span></div>
+        <button class="btn ghost sm" type="button" @click="snooze('off')">{{ t("account.snoozeOff") }}</button>
+      </div>
+
+      <div v-else class="pair">
+        <button class="btn ghost sm" type="button" @click="snooze('hour')">{{ t("account.snoozeHour") }}</button>
+        <button class="btn ghost sm" type="button" @click="snooze('tomorrow')">{{ t("account.snoozeTomorrow") }}</button>
+      </div>
 
       <div class="lbl">{{ t("account.what") }}<BaseHint :text="t('hint.modes')" /></div>
 
@@ -194,6 +213,17 @@
   .pair {
     display: flex;
     gap: 8px;
+  }
+
+  .snz {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .snz .banner {
+    align-self: stretch;
   }
 
   .busy :deep(.ic),
