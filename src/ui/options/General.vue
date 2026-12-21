@@ -27,6 +27,14 @@
   // COMPUTED
   // ---------------------------------------------------------------------------
   const settings = computed(() => app.settings);
+  const weekend = computed(() => settings.value.quietHours.weekend ?? { from: settings.value.quietHours.from, to: settings.value.quietHours.to });
+  const hourRows = computed(() => {
+    const hours = settings.value.quietHours;
+
+    if (!hours.split) return [{ key: "all", label: "", hours }];
+
+    return [{ key: "work", label: t("opt.general.workdays"), hours }, { key: "weekend", label: t("opt.general.weekends"), hours: weekend.value }];
+  });
   const message = computed(() => backup.notes.map(({ key, list }) => t(`opt.general.${key}`, list ? { list: list.join(", ") } : {})).join(". "));
 
   // METHODS
@@ -35,9 +43,21 @@
   const okTime = (value) => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
 
   // an incomplete or invalid time is not saved: the field is still being typed
-  const setTime = (key, value) => {
-    if (okTime(value)) set({ quietHours: { ...settings.value.quietHours, [key]: value } });
+  // a nested reactive object can not be sent to the background in firefox: the weekend hours are copied too
+  const setHours = (patch) => {
+    const hours = settings.value.quietHours;
+    const own = hours.weekend || patch.split ? { weekend: { ...weekend.value } } : {};
+
+    set({ quietHours: { ...hours, ...own, ...patch } });
   }
+
+  const setTime = (row, key, value) => {
+    if (!okTime(value)) return;
+
+    setHours(row === "weekend" ? { weekend: { ...weekend.value, [key]: value } } : { [key]: value });
+  }
+  // the first split starts from the common hours, not from a made up pair
+  const setSplit = (split) => setHours({ split });
 
   // local date for the file name: toISOString would give the UTC day
   const today = () => {
@@ -161,8 +181,9 @@
     </section>
 
     <section class="oc"><h3>{{ t("opt.general.quiet") }}<BaseHint :text="t('hint.quiet')" /></h3><p>{{ t("opt.general.quietSub") }}</p>
-      <label class="row2"><input class="sw" type="checkbox" :checked="settings.quietHours.on" @change="set({ quietHours: { ...settings.quietHours, on: $event.target.checked } })">{{ t("opt.general.on") }}</label>
-      <div class="row2" :class="{ off: !settings.quietHours.on }">{{ t("opt.general.from") }}<input class="in time" :value="settings.quietHours.from" maxlength="5" :disabled="!settings.quietHours.on" :aria-label="t('opt.general.from')" @change="setTime('from', $event.target.value)">{{ t("opt.general.to") }}<input class="in time" :value="settings.quietHours.to" maxlength="5" :disabled="!settings.quietHours.on" :aria-label="t('opt.general.to')" @change="setTime('to', $event.target.value)"></div>
+      <label class="row2"><input class="sw" type="checkbox" :checked="settings.quietHours.on" @change="setHours({ on: $event.target.checked })">{{ t("opt.general.on") }}</label>
+      <label class="row2" :class="{ off: !settings.quietHours.on }"><input class="sw" type="checkbox" data-act="split" :checked="Boolean(settings.quietHours.split)" :disabled="!settings.quietHours.on" @change="setSplit($event.target.checked)">{{ t("opt.general.split") }}<BaseHint :text="t('hint.weekend')" /></label>
+      <div v-for="row in hourRows" :key="row.key" class="row2" :class="{ off: !settings.quietHours.on }" :data-row="row.key"><span v-if="row.label" class="day">{{ row.label }}</span>{{ t("opt.general.from") }}<input class="in time" :value="row.hours.from" maxlength="5" :disabled="!settings.quietHours.on" :aria-label="`${row.label} ${t('opt.general.from')}`.trim()" @change="setTime(row.key, 'from', $event.target.value)">{{ t("opt.general.to") }}<input class="in time" :value="row.hours.to" maxlength="5" :disabled="!settings.quietHours.on" :aria-label="`${row.label} ${t('opt.general.to')}`.trim()" @change="setTime(row.key, 'to', $event.target.value)"></div>
     </section>
 
     <section class="oc"><h3>{{ t("opt.general.look") }}</h3>
@@ -222,5 +243,10 @@
   /* the times wait for the schedule to be turned on */
   .off {
     opacity: .45;
+  }
+
+  /* the times of both rows stand one under another */
+  .day {
+    min-width: 88px;
   }
 </style>

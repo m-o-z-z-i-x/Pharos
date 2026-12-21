@@ -14,7 +14,7 @@
   import { browser } from "wxt/browser";
   import { appStore } from "@/ui/stores/app.js";
   import { hoursActive, hoursEnd } from "@/core/quiet.js";
-  import { groupForList, filterCounts, supports, loudTotal, clock, isTroubled } from "@/ui/format.js";
+  import { groupForList, filterCounts, supports, loudTotal, clock, hhmm, isTroubled } from "@/ui/format.js";
   import AccountRow from "@/ui/components/AccountRow.vue";
   import AccountGroup from "@/ui/components/AccountGroup.vue";
   import BaseIcon from "@/ui/components/BaseIcon.vue";
@@ -55,7 +55,7 @@
 
   const isDue = computed(() => nextIn.value !== null && nextIn.value <= 0);
   // by hand: just "quiet mode"; by the hours: until when it lasts
-  const quietText = computed(() => (!app.settings.quietManual && hoursActive(app.settings, new Date(app.now)) ? t("list.quietUntil", { time: app.settings.quietHours.to }) : t("list.quietOn")));
+  const quietText = computed(() => (!app.settings.quietManual && hoursActive(app.settings, new Date(app.now)) ? t("list.quietUntil", { time: hhmm(hoursEnd(app.settings, new Date(app.now))) }) : t("list.quietOn")));
   const nextIn = computed(() => (app.st?.nextRunAt ? app.st.nextRunAt - app.now : null));
 
   // METHODS

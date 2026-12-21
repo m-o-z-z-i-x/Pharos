@@ -4,50 +4,66 @@ const minutes = (hhmm) => {
   return hours * 60 + minute;
 };
 
-/** whether the quiet-hours window covers this moment (the window may cross midnight) */
+/**
+ * the hours of one day. weekends may have their own: a day is named by the morning its window ends on,
+ * so the night from friday to saturday is already a weekend one
+ * @param day - a date of that day
+ * @return { from, to }
+ */
+export function hoursOf(settings, day) {
+  const hours = settings.quietHours;
+  const weekend = day.getDay() === 0 || day.getDay() === 6;
+
+  return hours.split && weekend ? hours.weekend ?? hours : hours;
+}
+
+// windows of the days around the date: yesterday's may still run, the one two days on holds the next edge
+function windows(settings, date) {
+  if (!settings.quietHours?.on) return [];
+
+  return [-1, 0, 1, 2].map((shift) => {
+    const day = new Date(date);
+
+    day.setDate(day.getDate() + shift);
+
+    const { from, to } = hoursOf(settings, day);
+
+    if (from === to) return null;
+
+    const start = new Date(day);
+    const end = new Date(day);
+
+    start.setHours(0, minutes(from), 0, 0);
+    end.setHours(0, minutes(to), 0, 0);
+
+    // a window over midnight starts the evening before
+    if (minutes(from) > minutes(to)) start.setDate(start.getDate() - 1);
+
+    return { start: start.getTime(), end: end.getTime() };
+  }).filter(Boolean);
+}
+
+const current = (settings, date) => windows(settings, date).filter(({ start, end }) => date.getTime() >= start && date.getTime() < end);
+
+/** whether a quiet-hours window covers this moment */
 export function hoursActive(settings, date) {
-  const quietWindow = settings.quietHours;
-
-  if (!quietWindow?.on) return false;
-
-  const now = date.getHours() * 60 + date.getMinutes();
-  const from = minutes(quietWindow.from);
-  const to = minutes(quietWindow.to);
-
-  if (from === to) return false;
-
-  return from < to ? now >= from && now < to : now >= from || now < to;
+  return current(settings, date).length > 0;
 }
 
-/** the moment the current quiet-hours window ends: the next time the clock shows the end of the window */
+/** the moment the current quiet-hours window ends, or the date itself outside the hours */
 export function hoursEnd(settings, date) {
-  return nextClock(settings.quietHours.to, date);
+  return Math.max(date.getTime(), ...current(settings, date).map(({ end }) => end));
 }
-
-// the next moment the clock shows hh:mm, today or tomorrow
-const nextClock = (hhmm, date) => {
-  const [hours, minute] = hhmm.split(":").map(Number);
-  const at = new Date(date);
-
-  at.setHours(hours, minute, 0, 0);
-
-  if (at <= date) at.setDate(at.getDate() + 1);
-
-  return at.getTime();
-};
 
 /**
  * the next moment quiet mode may switch by itself: a quiet-hours edge or the end of a skip
  * @return ms, or null when nothing switches by the clock
  */
 export function nextQuietChange(settings, date) {
-  const moments = [];
-  const quietWindow = settings.quietHours;
+  const moments = [...windows(settings, date).flatMap(({ start, end }) => [start, end]), settings.quietSkipUntil ?? 0];
+  const ahead = moments.filter((moment) => moment > date.getTime());
 
-  if (quietWindow?.on && quietWindow.from !== quietWindow.to) moments.push(nextClock(quietWindow.from, date), nextClock(quietWindow.to, date));
-  if ((settings.quietSkipUntil ?? 0) > date.getTime()) moments.push(settings.quietSkipUntil);
-
-  return moments.length ? Math.min(...moments) : null;
+  return ahead.length ? Math.min(...ahead) : null;
 }
 
 /**
