@@ -3,9 +3,34 @@ const JITTER_MS = 20_000;
 const GROUP_MS = 60_000;
 const WAKE_MIN_MS = 30_000;
 const WAKE_MAX_MS = 60 * 60_000;
+// until this hour a person awake still means the coming morning by "tomorrow"
+const NIGHT_ENDS = 5;
+
+/** a snoozed account is not checked and tells nothing until its time comes */
+export const isSnoozed = (account, now) => (account.snoozeUntil ?? 0) > now;
+
+/**
+ * when a snooze ends: in an hour, or tomorrow when the quiet hours end (the morning)
+ * after midnight "tomorrow" is the morning about to come, not the one a day later
+ * @param kind - "hour" or "tomorrow"
+ * @param date - the current moment
+ * @return ms
+ */
+export function snoozeEnd(kind, settings, date) {
+  if (kind === "hour") return date.getTime() + 60 * 60_000;
+
+  const [hours, minute] = (settings.quietHours?.to ?? "08:00").split(":").map(Number);
+  const at = new Date(date);
+
+  at.setHours(hours, minute, 0, 0);
+
+  if (date.getHours() >= NIGHT_ENDS || at <= date) at.setDate(at.getDate() + 1);
+
+  return at.getTime();
+}
 
 export function dueAccounts(accounts, now) {
-  return accounts.filter((account) => account.enabled && !account.placeholder && (account.nextCheckAt ?? 0) <= now + GROUP_MS);
+  return accounts.filter((account) => account.enabled && !account.placeholder && !isSnoozed(account, now) && (account.nextCheckAt ?? 0) <= now + GROUP_MS);
 }
 
 /**
@@ -15,8 +40,9 @@ export function dueAccounts(accounts, now) {
  * @return ms for the alarm
  */
 export function nextWake({ accounts, settings, digest, now, quietChange }) {
-  // an account waiting for its first sign-in has nothing to check, so it does not wake the worker
-  const moments = accounts.filter((account) => account.enabled && !account.placeholder).map((account) => account.nextCheckAt ?? 0);
+  // an account waiting for its first sign-in has nothing to check, so it does not wake the worker;
+  // a snoozed account wakes it when its snooze ends, not before
+  const moments = accounts.filter((account) => account.enabled && !account.placeholder).map((account) => Math.max(account.nextCheckAt ?? 0, isSnoozed(account, now) ? account.snoozeUntil : 0));
 
   if (digest.length) moments.push((settings.lastDigestAt ?? 0) + settings.digestEvery * 60_000);
   if (quietChange) moments.push(quietChange);

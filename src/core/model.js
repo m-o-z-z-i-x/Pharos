@@ -18,6 +18,7 @@
  * @property {Partial<Counts>} seen
  * @property {number|null} lastCheckAt
  * @property {number} nextCheckAt
+ * @property {number} snoozeUntil  ms, the account is not checked until then (0 when it is not snoozed)
  * @property {{kind: string, detail?: string}|null} error
  * @property {{at: number, ok: boolean, note: string}[]} log
  */
@@ -62,6 +63,7 @@ export function createAccount({ serviceId, label, auth, interval = 5, extras = {
     seen: {},
     lastCheckAt: null,
     nextCheckAt: 0,
+    snoozeUntil: 0,
     error: null,
     log: [],
   };

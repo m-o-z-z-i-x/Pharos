@@ -56,6 +56,8 @@ export default {
     quietUntil: "Quiet until {time}",
     settings: "Settings",
     checkNow: "Check now",
+    snoozed: "Snoozed",
+    snoozedUntil: "Snoozed until {time}",
     markRead: "Mark as read",
   },
 
@@ -158,10 +160,15 @@ export default {
     report: "Report a breakage",
     remove: "Disconnect",
     removeConfirm: "Sure?",
+    snooze: "Snooze",
+    snoozeHour: "For an hour",
+    snoozeTomorrow: "Until tomorrow",
+    snoozeOff: "Bring back now",
     relogin: "Sign in again",
   },
 
   hint: {
+    snooze: "The service stays silent until the chosen time and is then checked again by itself. Quiet mode and other services are not affected",
     interval: "How often the extension visits the service. More often means faster news but more load on the site",
     quiet: "No sound or notifications during this time, everything waits for the digest",
     backup: "A file with settings and the service list. Passwords and sign-ins never go into it",

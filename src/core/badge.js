@@ -1,6 +1,7 @@
 // UTILS
 // -----------------------------------------------------------------------------
 import { TYPES } from "./model.js";
+import { isSnoozed } from "./schedule.js";
 
 // SEPARATOR -------------------------------------------------------------------
 
@@ -12,12 +13,13 @@ function sum(account, include) {
 }
 
 /**
+ * @param now - ms; snoozed accounts count for nothing
  * @returns {{text: string, color: 'amber'|'bad'}}
  */
-export function badgeFor(accounts, settings, quiet) {
+export function badgeFor(accounts, settings, quiet, now = Date.now()) {
   if (quiet) return { text: "", color: "amber" };
 
-  const live = accounts.filter((account) => account.enabled);
+  const live = accounts.filter((account) => account.enabled && !isSnoozed(account, now));
   const healthy = live.filter((account) => account.state === "ok");
   const important = healthy.reduce((total, account) => total + sum(account, (mode) => mode === "now"), 0);
 

@@ -13,7 +13,7 @@
   import { computed } from "vue";
   import { useI18n } from "@/i18n/vue.js";
   import { TYPES } from "@/core/model.js";
-  import { whenText } from "@/ui/format.js";
+  import { whenText, untilText, isTroubled } from "@/ui/format.js";
   import BaseIcon from "./BaseIcon.vue";
   import ServiceLogo from "./ServiceLogo.vue";
 
@@ -41,7 +41,7 @@
   // COMPUTED
   // ---------------------------------------------------------------------------
   const current = computed(() => props.account);
-  const problem = computed(() => current.value.state === "login" || current.value.state === "broken");
+  const problem = computed(() => isTroubled(current.value));
 
   // the numbers are the site's own; only what arrived after "mark as read" is bright, so marking visibly dims the row
   const counts = computed(() =>
@@ -55,7 +55,7 @@
       .filter((count) => count.n > 0),
   );
 
-  const unread = computed(() => counts.value.some((count) => count.fresh));
+  const unread = computed(() => !current.value.snoozed && counts.value.some((count) => count.fresh));
 
   const reason = computed(() => {
     if (current.value.state === "login") return t("problem.login");
@@ -69,6 +69,7 @@
 
   const subtitle = computed(() => {
     if (props.group) return props.problems ? `${t("list.accounts", { n: props.group }, props.group)} · ${t("list.problems", { n: props.problems }, props.problems)}` : t("list.accounts", { n: props.group }, props.group);
+    if (current.value.snoozed) return t("list.snoozedUntil", { time: untilText(current.value.snoozeUntil, props.now) });
     if (problem.value) return reason.value;
     if (current.value.state === "pending") return t("list.pending");
 
@@ -84,7 +85,7 @@
 <!-- SEPARATOR ------------------------------------------------------------- -->
 
 <template>
-  <div class="row" :class="{ 'has-new': account.isNew, broken: account.state === 'broken', nested, group: props.group }">
+  <div class="row" :class="{ 'has-new': account.isNew, broken: problem && account.state === 'broken', snoozed: account.snoozed, nested, group: props.group }">
     <button class="row-main" type="button" :aria-label="`${title}: ${subtitle}`" @click="emit('open')" />
 
     <ServiceLogo v-if="!nested" :service="service" />
@@ -95,7 +96,8 @@
       <small>{{ subtitle }}</small>
     </span>
 
-    <span v-if="account.state === 'broken'" class="state bad">{{ t("list.broken") }}</span>
+    <span v-if="account.snoozed" class="counts snooze-mark" :title="t('list.snoozed')"><BaseIcon name="moon" /></span>
+    <span v-else-if="account.state === 'broken'" class="state bad">{{ t("list.broken") }}</span>
     <span v-else-if="account.state === 'login'" class="state warn">{{ t("list.login") }}</span>
 
     <span v-else class="counts">
@@ -160,6 +162,16 @@
 
   .row.broken {
     background: repeating-linear-gradient(135deg, transparent 0 7px, var(--bad-soft) 7px 8px);
+  }
+
+  .row.snoozed .grow strong,
+  .row.snoozed .grow small,
+  .row.snoozed .lab {
+    color: var(--muted);
+  }
+
+  .snooze-mark {
+    color: var(--amber);
   }
 
   .counts {
