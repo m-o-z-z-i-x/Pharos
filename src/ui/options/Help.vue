@@ -16,7 +16,7 @@
   // ---------------------------------------------------------------------------
   const { t } = useI18n();
   const QUESTIONS = 8;
-  const LINKS = [{ id: "repo", url: REPO_URL, icon: "file" }];
+  const LINKS = [{ id: "repo", url: REPO_URL }];
 </script>
 
 <!-- SEPARATOR ------------------------------------------------------------- -->
@@ -43,7 +43,7 @@
       <p>{{ t("opt.help.authorSub") }}</p>
 
       <a v-for="link in LINKS" :key="link.id" class="link" :href="link.url" target="_blank" rel="noopener">
-        <span class="ico"><BaseIcon :name="link.icon" /></span>
+        <span class="mark"><svg viewBox="3 3 18 18" aria-hidden="true"><path d="M6.4 5H10v14H6.4z" fill="currentColor" stroke="none"/><path d="M11 5h2.4a4.2 4.2 0 0 1 0 8.4H11z" fill="var(--amber)" stroke="none"/></svg></span>
         <span class="txt"><strong>{{ t(`opt.help.${link.id}`) }}</strong><small>{{ t(`opt.help.${link.id}Sub`) }}</small></span>
 
         <BaseIcon class="go" name="ext" />
@@ -196,17 +196,6 @@
   .link:focus-visible {
     outline: 2px solid var(--border);
     outline-offset: 2px;
-  }
-
-  .link .ico {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: var(--card);
   }
 
   .link .txt {
