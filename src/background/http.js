@@ -76,6 +76,9 @@ export function createHttp({ fetch, browser, timeoutMs = 10_000 }) {
     }
   }
 
+  // cloudflare asks to prove a browser before it lets the request through: it says nothing about the sign-in
+  const isChallenge = (response) => response.headers.get("cf-mitigated") === "challenge";
+
   async function request(url, options = {}) {
     const init = {
       method: options.method ?? "GET",
@@ -97,7 +100,7 @@ export function createHttp({ fetch, browser, timeoutMs = 10_000 }) {
     } else {
       response = extra.length ? await withInjected(url, init, extra) : await send(url, init);
 
-      if (options.withCookies && (response.status === 401 || response.status === 403)) {
+      if (options.withCookies && (response.status === 401 || response.status === 403) && !isChallenge(response)) {
         const header = await cookieHeader(url);
 
         if (header) {
@@ -112,6 +115,8 @@ export function createHttp({ fetch, browser, timeoutMs = 10_000 }) {
 
     // a site that sends a signed-out visitor to its login page answers 200 with that page
     if (options.loggedOutPath && response.redirected && new URL(response.url).pathname.startsWith(options.loggedOutPath)) throw new DriverError("login", "login-redirect");
+    // a passing refusal like a server error: reported only when it repeats
+    if (isChallenge(response)) throw new DriverError("network", "bot-check");
     if (options.acceptStatus?.includes(response.status)) return response;
     if (response.status === 401 || response.status === 403) throw new DriverError("login", `http-${response.status}`);
     if (response.status === 429 || response.status >= 500) throw new DriverError("network", `http-${response.status}`);
