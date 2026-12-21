@@ -250,7 +250,7 @@
 
           <template v-else-if="numbered(field) && picking">
             <div :id="`f-${field.key}`" class="pick" role="radiogroup">
-              <button v-for="choice in choices" :key="choice.value" type="button" role="radio" class="pick-item" :aria-checked="String(input[field.key] === choice.value)" :disabled="choice.connected" @click="input[field.key] = choice.value">
+              <button v-for="choice in choices" :key="choice.value" type="button" role="radio" class="pick-item" :aria-checked="String(!choice.connected && input[field.key] === choice.value)" :disabled="choice.connected" @click="input[field.key] = choice.value">
                 <strong>{{ choice.label ?? t("connect.pickUnknown", { n: Number(choice.value) + 1 }) }}</strong>
                 <small v-if="choiceNote(choice)">{{ choiceNote(choice) }}</small>
               </button>

@@ -211,7 +211,7 @@
     <section class="oc wide"><h3>{{ t("opt.general.backup") }}<BaseHint :text="t('hint.backup')" /></h3>
       <p>{{ t("opt.general.backupSub") }}</p>
 
-      <ol class="steps">
+      <ol class="howto">
         <li>{{ t("opt.general.step1") }}</li>
         <li>{{ t("opt.general.step2") }}</li>
         <li>{{ t("opt.general.step3") }}</li>
