@@ -4,6 +4,14 @@ export default {
   types: {
     long: { dm: "Direct messages", reply: "Replies and mentions", react: "Reactions", follow: "Followers", other: "Other" },
     short: { dm: "direct", reply: "replies", react: "reactions", follow: "followers", other: "other" },
+    count: {
+      dm: "{n} message | {n} messages",
+      letter: "{n} email | {n} emails",
+      reply: "{n} reply | {n} replies",
+      react: "{n} reaction | {n} reactions",
+      follow: "{n} follower | {n} followers",
+      other: "{n} notification | {n} notifications",
+    },
   },
 
   modes: { now: "At once", digest: "In digest", off: "Never" },
@@ -20,7 +28,7 @@ export default {
     nHint: "0 is the first mailbox you signed in to, 1 the second and so on",
   },
 
-  digest: { title: "{n} quiet event | {n} quiet events", notifyTitle: "Digest: {title}", banner: "{n} quiet in the digest", now: "Now" },
+  digest: { title: "{n} quiet event | {n} quiet events", notifyTitle: "Digest: {title}", banner: "Waiting in the digest",now: "Now" },
   notify: { count: "{n} new | {n} new", open: "Open {service} to read", from: "From: {name}", more: "Also: {list}" },
 
   problem: {
