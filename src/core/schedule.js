@@ -1,3 +1,5 @@
+import { hoursOf } from "./quiet.js";
+
 const JITTER_MS = 20_000;
 // accounts due within this time are checked together, so the worker wakes once for them
 const GROUP_MS = 60_000;
@@ -19,14 +21,22 @@ export const isSnoozed = (account, now) => (account.snoozeUntil ?? 0) > now;
 export function snoozeEnd(kind, settings, date) {
   if (kind === "hour") return date.getTime() + 60 * 60_000;
 
-  const [hours, minute] = (settings.quietHours?.to ?? "08:00").split(":").map(Number);
-  const at = new Date(date);
+  // the morning of a day, with its own end of quiet hours when weekends differ
+  const morning = (shift) => {
+    const at = new Date(date);
 
-  at.setHours(hours, minute, 0, 0);
+    at.setDate(at.getDate() + shift);
 
-  if (date.getHours() >= NIGHT_ENDS || at <= date) at.setDate(at.getDate() + 1);
+    const [hours, minute] = (settings.quietHours ? hoursOf(settings, at).to : "08:00").split(":").map(Number);
 
-  return at.getTime();
+    at.setHours(hours, minute, 0, 0);
+
+    return at;
+  };
+
+  const today = morning(0);
+
+  return (date.getHours() >= NIGHT_ENDS || today <= date ? morning(1) : today).getTime();
 }
 
 export function dueAccounts(accounts, now) {

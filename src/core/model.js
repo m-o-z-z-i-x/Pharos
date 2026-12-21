@@ -76,7 +76,8 @@ export function defaultSettings() {
     badgeMode: "important",
     quietManual: false,
     quietSkipUntil: 0,
-    quietHours: { on: true, from: "23:00", to: "08:00" },
+    // weekend: { from, to }, appears with the first switch of split and then starts from the common hours
+    quietHours: { on: true, from: "23:00", to: "08:00", split: false },
     digestEvery: 60,
     lastDigestAt: 0,
     sound: { name: "soft", perType: true },
