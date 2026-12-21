@@ -14,7 +14,7 @@
   import { browser } from "wxt/browser";
   import { appStore } from "@/ui/stores/app.js";
   import { hoursActive, hoursEnd } from "@/core/quiet.js";
-  import { groupForList, filterCounts, supports, loudTotal, clock } from "@/ui/format.js";
+  import { groupForList, filterCounts, supports, loudTotal, clock, isTroubled } from "@/ui/format.js";
   import AccountRow from "@/ui/components/AccountRow.vue";
   import AccountGroup from "@/ui/components/AccountGroup.vue";
   import BaseIcon from "@/ui/components/BaseIcon.vue";
@@ -45,7 +45,7 @@
   });
 
   const important = computed(() => loudTotal(live.value));
-  const problems = computed(() => live.value.filter((account) => account.state === "login" || account.state === "broken").length);
+  const problems = computed(() => live.value.filter(isTroubled).length);
 
   const headline = computed(() => {
     const head = important.value ? t("list.important", { n: important.value }, important.value) : t("list.noImportant");
@@ -70,8 +70,7 @@
 
   // opening a service that needs sign-in or is broken is useless: lead to sign-in or settings
   const open = async (account) => {
-    if (account.state === "login") return emit("login", account);
-    if (account.state === "broken") return emit("configure", account.id);
+    if (isTroubled(account)) return account.state === "login" ? emit("login", account) : emit("configure", account.id);
 
     const url = account.openUrl;
 

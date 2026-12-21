@@ -11,7 +11,7 @@
   import { computed } from "vue";
   import { useI18n } from "@/i18n/vue.js";
   import { appStore } from "@/ui/stores/app.js";
-  import { hhmm as fmtTime, byServiceName } from "@/ui/format.js";
+  import { hhmm as fmtTime, untilText, byServiceName } from "@/ui/format.js";
   import ServiceLogo from "@/ui/components/ServiceLogo.vue";
   import BaseEmpty from "@/ui/components/BaseEmpty.vue";
 
@@ -73,7 +73,7 @@
             <td><span class="meta"><span class="dot" :class="entry.service.api ? 'api' : 'web'" />{{ t(`methods.${entry.service.method}`) }}</span></td>
             <td class="num">{{ t("account.minutes", { n: account.interval }) }}</td>
             <td class="num">{{ hhmm(account.lastCheckAt) }}</td>
-            <td><span class="state" :class="STATE[account.state]">{{ t(`opt.accounts.${account.state}`) }}</span></td>
+            <td><span v-if="account.snoozed" class="state warn" :title="t('list.snoozedUntil', { time: untilText(account.snoozeUntil, app.now) })">{{ t("list.snoozed") }}</span><span v-else class="state" :class="STATE[account.state]">{{ t(`opt.accounts.${account.state}`) }}</span></td>
             <td class="end"><button class="btn sm ghost" type="button" @click="emit('configure', account.id)">{{ t("opt.accounts.configure") }}</button></td>
           </tr>
         </template>

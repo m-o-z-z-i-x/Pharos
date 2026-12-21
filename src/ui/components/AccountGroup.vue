@@ -12,6 +12,7 @@
   // ---------------------------------------------------------------------------
   import { computed, ref } from "vue";
   import { TYPES } from "@/core/model.js";
+  import { isTroubled } from "@/ui/format.js";
   import AccountRow from "./AccountRow.vue";
 
   // PROPS
@@ -39,14 +40,14 @@
     }
   };
 
-  const isProblem = (account) => account.state === "login" || account.state === "broken";
   // a group with an account that needs attention starts open, so the way to fix it is in sight
-  const expanded = ref(remembered().includes(props.service.id) || props.accounts.some(isProblem));
+  const expanded = ref(remembered().includes(props.service.id) || props.accounts.some(isTroubled));
 
   // COMPUTED
   // ---------------------------------------------------------------------------
-  const healthy = computed(() => props.accounts.filter((account) => !isProblem(account)));
-  const problems = computed(() => props.accounts.length - healthy.value.length);
+  // snoozed accounts keep old numbers, they do not add up
+  const healthy = computed(() => props.accounts.filter((account) => !isTroubled(account) && !account.snoozed));
+  const problems = computed(() => props.accounts.filter(isTroubled).length);
 
   // the group row reads like an account: the counters of the healthy accounts added up, the strongest mode of a type
   const total = computed(() => {
@@ -65,6 +66,7 @@
       state: "ok",
       enabled: true,
       isNew: props.accounts.some((account) => account.isNew),
+      snoozed: props.accounts.every((account) => account.snoozed),
       lastCheckAt: Math.max(...props.accounts.map((account) => account.lastCheckAt ?? 0)),
       counts: Object.fromEntries(TYPES.map((type) => [type, sum("counts", type)])),
       seen: Object.fromEntries(TYPES.map((type) => [type, sum("seen", type)])),

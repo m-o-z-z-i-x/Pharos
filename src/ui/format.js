@@ -18,7 +18,11 @@ export const byName = (first, second) => String(first ?? "").localeCompare(Strin
  */
 export const byServiceName = (nameOf) => (first, second) => byName(nameOf(first), nameOf(second)) || byName(first.label, second.label);
 
-const fresh = (account, type) => Math.max(0, (account.counts[type] ?? 0) - (account.seen?.[type] ?? 0));
+/** the account needs attention; a snoozed one stays silent about it until its time comes */
+export const isTroubled = (account) => !account.snoozed && (account.state === "login" || account.state === "broken");
+
+// a snoozed account has nothing fresh: it is not checked and tells nothing
+const fresh = (account, type) => (account.snoozed ? 0 : Math.max(0, (account.counts[type] ?? 0) - (account.seen?.[type] ?? 0)));
 /** important and not yet marked read */
 const loud = (account) => TYPES.reduce((sum, type) => sum + (account.prefs[type].mode === "now" ? fresh(account, type) : 0), 0);
 
@@ -117,6 +121,9 @@ export const stamp = (at) => {
 
   return `${two(date.getDate())}.${two(date.getMonth() + 1)} ${hhmm(at)}`;
 };
+
+/** the time of today as 14:05, of another day as 16.11 14:05 */
+export const untilText = (at, now) => (new Date(at).toDateString() === new Date(now).toDateString() ? hhmm(at) : stamp(at));
 
 /** one line of the check log: what the check found or why it failed */
 export const logText = (entry) => (entry.ok ? (entry.delta ? t("account.logDelta", { n: entry.delta }) : t("account.logOk")) : t(`account.logError.${entry.error ?? "rule"}`));
