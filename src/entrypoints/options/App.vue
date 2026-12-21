@@ -282,7 +282,8 @@
     font-size: .84rem;
   }
 
-  .steps {
+  /* these styles reach every view in the side panel, so the name must not meet the step bar of connecting */
+  .howto {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -291,7 +292,7 @@
     font-size: .82rem;
   }
 
-  .steps li::marker {
+  .howto li::marker {
     color: var(--text);
   }
 
