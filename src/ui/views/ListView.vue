@@ -228,6 +228,11 @@
     color: var(--text);
   }
 
+  /* the button stands at the right edge */
+  .group-t .grow {
+    flex: 1;
+  }
+
   .group-t:first-child {
     border-top: 0;
   }
