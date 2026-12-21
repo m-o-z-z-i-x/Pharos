@@ -84,7 +84,8 @@ export function createNotifier({ browser, play }) {
       title: notice.title,
       message: notice.message,
       contextMessage: notice.contextMessage || undefined,
-      silent: true,
+      // the extension plays its own sound. firefox knows no such option and refuses the whole notification with it
+      ...(import.meta.env.FIREFOX ? {} : { silent: true }),
     });
 
     if (notice.sound) await play(soundName).catch(() => {});
