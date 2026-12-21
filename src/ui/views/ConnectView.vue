@@ -238,14 +238,14 @@
       </div>
 
       <form v-if="step === 'form'" class="col" @submit.prevent="submit">
-        <div v-for="field in service.fields" :key="field.key" class="field">
+        <div v-for="field in service.fields" :key="field.key" class="field" :class="{ choosing: numbered(field) }">
           <label class="lbl" :for="`f-${field.key}`">{{ fieldLabel(field) }}</label>
           <p v-if="numbered(field) && choices === null" class="hint">{{ t("connect.pickSearching") }}</p>
 
           <template v-else-if="numbered(field) && choicesFailed">
             <p class="hint warnline">{{ t("connect.pickFailed", { name: service.name }) }}</p>
 
-            <div class="row2"><button class="btn sm ghost" type="button" data-act="refresh-accounts" @click="loadChoices">{{ t("connect.pickRefresh") }}</button></div>
+            <div class="actions"><button class="btn sm ghost" type="button" data-act="refresh-accounts" @click="loadChoices">{{ t("connect.pickRefresh") }}</button></div>
           </template>
 
           <template v-else-if="numbered(field) && picking">
@@ -258,7 +258,7 @@
 
             <p v-if="!pickFree" class="hint">{{ t("connect.pickAllConnected") }}</p>
 
-            <div class="row2">
+            <div class="actions">
               <button v-if="service.addAccountUrl" class="btn sm" type="button" data-act="add-account" @click="addAccount">{{ t("connect.pickAdd") }}</button>
               <button class="btn sm ghost" type="button" data-act="refresh-accounts" @click="loadChoices">{{ t("connect.pickRefresh") }}</button>
             </div>
@@ -380,6 +380,22 @@
 
   .steplbl span.on {
     color: var(--hi);
+  }
+
+  /* the choice of an account is a list, a note and buttons: they keep the step of the list itself */
+  .choosing {
+    gap: 8px;
+  }
+
+  /* the buttons share the whole width and go one under another when the words do not fit */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .actions .btn {
+    flex: 1 1 auto;
   }
 
   .warnline {
