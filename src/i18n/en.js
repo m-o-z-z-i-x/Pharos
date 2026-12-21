@@ -42,7 +42,7 @@ export default {
   list: {
     noImportant: "Nothing important",
     newGroup: "New",
-    openImportant: "Open important", openImportantHint: "Every service with important news opens in its own tab and is marked as read",
+    openImportant: "Open all important", openImportantHint: "Every service with important news opens in its own tab and is marked as read",
     important: "{n} important | {n} important",
     problems: "{n} problem | {n} problems",
     accounts: "{n} account | {n} accounts",
