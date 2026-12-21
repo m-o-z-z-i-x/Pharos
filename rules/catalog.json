@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": 15,
+  "version": 16,
   "rules": [
     {
       "id": "gmail",
@@ -40,7 +40,7 @@
     },
     {
       "id": "x",
-      "version": 2,
+      "version": 3,
       "name": "X (Twitter)",
       "mono": "X",
       "group": "social",
@@ -51,6 +51,10 @@
         "loginUrl": "https://x.com/i/flow/login"
       },
       "openUrl": "https://x.com/notifications",
+      "pages": {
+        "dm": ["/messages", "/i/chat"],
+        "other": ["/notifications"]
+      },
       "requests": [
         {
           "key": "badge",
@@ -106,7 +110,7 @@
     },
     {
       "id": "linkedin",
-      "version": 1,
+      "version": 2,
       "name": "LinkedIn",
       "mono": "in",
       "group": "social",
@@ -117,6 +121,11 @@
         "loginUrl": "https://www.linkedin.com/login"
       },
       "openUrl": "https://www.linkedin.com/notifications/",
+      "pages": {
+        "dm": ["/messaging"],
+        "follow": ["/mynetwork"],
+        "other": ["/notifications"]
+      },
       "requests": [
         {
           "key": "badges",
@@ -176,7 +185,7 @@
     },
     {
       "id": "instagram",
-      "version": 3,
+      "version": 4,
       "name": "Instagram",
       "mono": "Ig",
       "group": "social",
@@ -194,6 +203,9 @@
         }
       },
       "openUrl": "https://www.instagram.com/",
+      "pages": {
+        "dm": ["/direct"]
+      },
       "requests": [
         {
           "key": "inbox",
@@ -293,7 +305,7 @@
     },
     {
       "id": "threads",
-      "version": 4,
+      "version": 5,
       "name": "Threads",
       "mono": "Th",
       "group": "social",
@@ -304,6 +316,10 @@
         "loginUrl": "https://www.threads.com/login"
       },
       "openUrl": "https://www.threads.com/activity",
+      "pages": {
+        "dm": ["/messages"],
+        "other": ["/activity"]
+      },
       "requests": [
         {
           "key": "home",
@@ -466,7 +482,7 @@
     },
     {
       "id": "reddit",
-      "version": 1,
+      "version": 2,
       "name": "Reddit",
       "mono": "Rd",
       "group": "social",
@@ -483,6 +499,7 @@
         }
       },
       "openUrl": "https://www.reddit.com/message/inbox/",
+      "pages": ["/message", "/notifications"],
       "requests": [
         {
           "key": "me",
@@ -605,7 +622,7 @@
     },
     {
       "id": "pinterest",
-      "version": 2,
+      "version": 3,
       "name": "Pinterest",
       "mono": "Pi",
       "group": "social",
@@ -622,6 +639,9 @@
         }
       },
       "openUrl": "https://www.pinterest.com/news_hub/",
+      "pages": {
+        "other": ["/news_hub"]
+      },
       "requests": [
         {
           "key": "badge",
@@ -855,7 +875,7 @@
     },
     {
       "id": "yandexmail",
-      "version": 2,
+      "version": 3,
       "name": "Яндекс Почта",
       "mono": "Я",
       "group": "mail",
@@ -872,6 +892,7 @@
         }
       },
       "openUrl": "https://mail.yandex.ru/",
+      "pages": ["/"],
       "requests": [
         {
           "key": "badge",
@@ -915,7 +936,7 @@
     },
     {
       "id": "habr",
-      "version": 1,
+      "version": 2,
       "name": "Хабр",
       "mono": "Хб",
       "group": "dev",
@@ -926,6 +947,7 @@
         "loginUrl": "https://habr.com/ru/feed/"
       },
       "openUrl": "https://habr.com/ru/tracker/",
+      "pages": ["/ru/tracker", "/en/tracker"],
       "requests": [
         {
           "key": "tracker",

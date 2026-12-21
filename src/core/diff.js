@@ -62,8 +62,16 @@ export function isNew(account) {
   return TYPES.some((t) => account.prefs[t].mode === "now" && (account.counts[t] ?? 0) > (account.seen[t] ?? 0));
 }
 
-export function markSeen(account) {
-  return { ...account, seen: { ...account.counts } };
+/**
+ * mark the news of the account as read
+ * @param account - connected account
+ * @param types - only these types are read, every type by default
+ * @return the account with the new seen numbers
+ */
+export function markSeen(account, types = Object.keys(account.counts)) {
+  const read = types.filter((type) => type in account.counts).map((type) => [type, account.counts[type]]);
+
+  return { ...account, seen: { ...account.seen, ...Object.fromEntries(read) } };
 }
 
 export function routeEvents(events, { quiet }) {

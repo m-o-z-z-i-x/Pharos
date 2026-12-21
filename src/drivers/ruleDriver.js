@@ -24,6 +24,8 @@ export function ruleDriver(rule) {
     version: rule.version,
     types: Object.keys(rule.map),
     defaults: rule.defaults ?? null,
+    // where the site shows its notifications, when it is not the page of openUrl
+    pages: rule.pages ?? null,
     // where the site adds one more signed-in account, for the window to offer when every one is connected
     addAccountUrl: rule.account?.addUrl ?? null,
     fields: rule.account ? [{ key: rule.account.field, kind: "text", default: rule.account.default ?? "0" }] : [],

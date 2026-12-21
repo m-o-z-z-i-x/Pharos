@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 import { createAccount, TYPES, MAX_ACCOUNTS } from "@/core/model.js";
 import { markSeen, isNew } from "@/core/diff.js";
-import { openedAccounts, hasFresh } from "@/core/opened.js";
+import { openedNews } from "@/core/opened.js";
 import { badgeFor } from "@/core/badge.js";
 import { isQuiet, nextQuietChange } from "@/core/quiet.js";
 import { nextWake, isSnoozed, snoozeEnd } from "@/core/schedule.js";
@@ -323,7 +323,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
     if (!news.length) return { ok: true, opened: 0 };
 
-    await store.putAccounts(news.map(markSeen));
+    await store.putAccounts(news.map((account) => markSeen(account)));
     await refreshBadge();
 
     const urls = [...new Set(news.map((account) => registry.get(account.serviceId).openUrl(account)))];
@@ -336,7 +336,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     return { ok: true, opened: tabs.length };
   }
 
-  /** the person looks at the site of a service: what it had is read, as after «mark as read» */
+  /** the person looks at the notifications of a service on its site: what this page shows is read, as after «mark as read» */
   async function siteOpened(url) {
     const { accounts, settings } = await store.getAll();
 
@@ -345,14 +345,14 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     const siteOf = (account) => {
       const driver = registry.get(account.serviceId);
 
-      return driver && { openUrl: driver.openUrl(account), hosts: driver.rule ? driver.hosts({}) : [], numbered: Boolean(driver.rule && driver.multi) };
+      return driver && { openUrl: driver.openUrl(account), hosts: driver.rule ? driver.hosts({}) : [], pages: driver.pages ?? null };
     };
 
-    const read = openedAccounts(url, accounts.filter((account) => account.enabled && !account.placeholder), siteOf).filter(hasFresh);
+    const read = openedNews(url, accounts.filter((account) => account.enabled && !account.placeholder), siteOf);
 
     if (!read.length) return;
 
-    await store.putAccounts(read.map(markSeen));
+    await store.putAccounts(read.map(({ account, types }) => markSeen(account, types)));
     await refreshBadge();
   }
 

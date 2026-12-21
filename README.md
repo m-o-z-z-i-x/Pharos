@@ -95,7 +95,7 @@ The browser icon shows a number when something important is new: the types set t
 
 | Permission | Why |
 |---|---|
-| Access to a site (asked per service) | read the notification count on this site and notice that you opened it, to mark its news as read |
+| Access to a site (asked per service) | read the notification count on this site and notice that you opened its notifications, to mark them as read |
 | `storage` | keep the service list and settings in the browser |
 | `alarms` | wake up for the nearest job: a check, the digest or the end of quiet hours |
 | `notifications` | show notifications |
@@ -237,6 +237,7 @@ A rule is a description, not code: extension stores forbid loading code from a s
 | `onMissing: "login"` | next to a token taken from a page: a page that gives the token only to a signed-in visitor, so its absence means a lost sign-in (Threads) |
 | `errorIf` | an error the site reports inside a normal answer, so it is never read as zero notifications |
 | `defaults` | the modes of the types that suit the service by default |
+| `pages` | paths of the site that show its news, so opening one marks it read: a list for all types or `{ type: [paths] }`; by default the page of `openUrl`, unless it is the start page |
 
 A check loads only what the counters need: the account name is read once, when connecting. The catalog is signed with Ed25519 (`node scripts/sign-rules.mjs` after any change), and the extension rejects an update without a valid signature
 
@@ -253,7 +254,7 @@ A check loads only what the counters need: the account name is read once, when c
 - [x] **Snooze a service** - One service goes silent for an hour or until tomorrow without turning on quiet mode for all
 - [x] **Quiet hours by weekday** - Workdays and weekends can have different quiet hours; a night counts by its morning
 - [x] **Detailed digest** - The digest names what came and where: «X: 3 replies, 1 reaction», «Gmail: 1 email»
-- [x] **Read when opened** - Opening a service's site in a tab marks its new notifications as read by itself; can be turned off
+- [x] **Read when opened** - Opening the notifications page of a service in a tab marks its new notifications as read by itself; can be turned off
 - [x] **Open everything important** - One button in the popup opens a tab for each service with important news
 
 **Planned improvements**
