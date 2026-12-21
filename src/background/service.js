@@ -312,6 +312,30 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     if (!waiting.length || !(await store.getAll()).accounts.some((account) => account.awaitingLogin)) await browser.alarms?.clear?.("login");
   }
 
+  /**
+   * a tab for each account with important news, all marked read
+   * the popup closes once a tab takes the focus, so the background opens them behind and shows the first at the end
+   * @param ids - the accounts the window shows, in its order
+   */
+  async function openImportant({ ids = [] }) {
+    const { accounts } = await store.getAll();
+    const news = ids.map((id) => accounts.find((account) => account.id === id)).filter((account) => account?.enabled && publicAccount(account, now()).isNew && registry.get(account.serviceId));
+
+    if (!news.length) return { ok: true, opened: 0 };
+
+    await store.putAccounts(news.map(markSeen));
+    await refreshBadge();
+
+    const urls = [...new Set(news.map((account) => registry.get(account.serviceId).openUrl(account)))];
+    const tabs = [];
+
+    for (const url of urls) tabs.push(await browser.tabs.create({ url, active: false }));
+
+    await browser.tabs.update(tabs[0].id, { active: true });
+
+    return { ok: true, opened: tabs.length };
+  }
+
   /** the person looks at the site of a service: what it had is read, as after «mark as read» */
   async function siteOpened(url) {
     const { accounts, settings } = await store.getAll();
@@ -691,6 +715,7 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
     }),
 
     setSettings: (message) => exclusive(async () => { const saved = await store.putSettings(message.patch); await refreshBadge(); return { ok: true, settings: saved }; }),
+    openImportant: (message) => exclusive(() => openImportant(message)),
     setAccount: (message) => exclusive(() => setAccount(message)),
     snoozeAccount: (message) => exclusive(() => snoozeAccount(message)),
     removeAccount: (message) => exclusive(() => removeAccount(message)),

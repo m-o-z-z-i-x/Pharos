@@ -254,6 +254,7 @@ A check loads only what the counters need: the account name is read once, when c
 - [x] **Quiet hours by weekday** - Workdays and weekends can have different quiet hours; a night counts by its morning
 - [x] **Detailed digest** - The digest names what came and where: «X: 3 replies, 1 reaction», «Gmail: 1 email»
 - [x] **Read when opened** - Opening a service's site in a tab marks its new notifications as read by itself; can be turned off
+- [x] **Open everything important** - One button in the popup opens a tab for each service with important news
 
 **Planned improvements**
 - [ ] **Even more services** - VK, Mail.ru, Outlook.com, Stack Overflow: their counters look reachable through the browser sign-in; the catalog shows them as in the works
@@ -261,7 +262,6 @@ A check loads only what the counters need: the account name is read once, when c
 - [ ] **Discord** - Its count needs a key to the whole account, which is unsafe to keep; the extension explains this in the catalog
 - [ ] **Telegram** - Its counters need a sign-in whose session key opens the whole account, which is unsafe to keep; the extension explains this in the catalog
 - [ ] **Own services** - Custom rules for plain-HTML sites
-- [ ] **Open everything important** - One button opens a tab for each service with something new
 
 *Suggestions?* [Open an Issue](https://github.com/m-o-z-z-i-x/Pharos/issues/new) to discuss new features!
 
