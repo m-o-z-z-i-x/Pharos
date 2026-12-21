@@ -285,7 +285,8 @@ export function createService({ browser, registry, store, ctx, now, sleep, notif
 
         if (account.awaitingLogin.tabId != null) await browser.tabs.remove(account.awaitingLogin.tabId).catch(() => {});
       } catch (thrown) {
-        if (thrown?.kind === "login") continue;
+        // a bot check passes by itself: the sign-in is still awaited
+        if (thrown?.kind === "login" || thrown?.detail === "bot-check") continue;
         await store.putAccount({ ...account, awaitingLogin: null, error: { kind: thrown?.kind ?? "rule", detail: thrown?.detail ?? "" } });
       }
     }
