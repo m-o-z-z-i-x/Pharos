@@ -180,7 +180,7 @@ export default {
     snooze: "The service stays silent until the chosen time and is then checked again by itself. Quiet mode and other services are not affected",
     interval: "How often the extension visits the service. More often means faster news but more load on the site",
     quiet: "No sound or notifications during this time, everything waits for the digest",
-    readOnOpen: "Only the page where the site shows its news counts: notifications, chats or mail. A feed, a video or an article marks nothing. YouTube, Twitch and Notion have no separate page for notifications, Instagram has one only for chats, and Bluesky and Matrix open at other addresses: mark them in the popup",
+    readOnOpen: "Only the page where the site shows its news counts: notifications, chats or mail. A feed, a video or an article marks nothing. YouTube, Twitch and Notion have no separate page for notifications, Instagram has one only for chats, VK only for messages and friend requests, and Bluesky and Matrix open at other addresses: mark them in the popup",
     weekend: "A weekend is Saturday and Sunday by their mornings: the night from Friday to Saturday is already a weekend one, from Sunday to Monday a workday one",
     backup: "A file with settings and the service list. Passwords and sign-ins never go into it",
     badge: "The number on the extension icon in the browser toolbar",
