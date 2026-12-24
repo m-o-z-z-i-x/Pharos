@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": 16,
+  "version": 17,
   "rules": [
     {
       "id": "gmail",
@@ -1183,6 +1183,132 @@
       "defaults": {
         "other": {
           "mode": "now",
+          "sound": false
+        }
+      }
+    },
+    {
+      "id": "vk",
+      "version": 1,
+      "name": "ВКонтакте",
+      "mono": "Вк",
+      "group": "social",
+      "hosts": [
+        "vk.ru",
+        "login.vk.ru",
+        "web.api.vk.ru"
+      ],
+      "multi": false,
+      "auth": {
+        "kind": "cookie",
+        "loginUrl": "https://vk.ru/"
+      },
+      "openUrl": "https://vk.ru/feed?section=notifications",
+      "pages": {
+        "dm": [
+          "/im"
+        ],
+        "follow": [
+          "/friends"
+        ]
+      },
+      "requests": [
+        {
+          "key": "token",
+          "url": "https://login.vk.ru/?act=web_token",
+          "method": "POST",
+          "origin": "https://vk.ru",
+          "form": {
+            "version": "1",
+            "app_id": "6287487"
+          },
+          "parse": "text",
+          "reuse": 10
+        },
+        {
+          "key": "counters",
+          "url": "https://web.api.vk.ru/method/account.getCounters?v=5.282&client_id=6287487",
+          "method": "POST",
+          "origin": "https://vk.ru",
+          "form": {
+            "access_token": {
+              "from": "token",
+              "regex": "\"access_token\":\"([^\"]+)\"",
+              "onMissing": "login"
+            }
+          },
+          "parse": "json"
+        },
+        {
+          "key": "friends",
+          "url": "https://web.api.vk.ru/method/friends.getCounters?v=5.282&client_id=6287487",
+          "method": "POST",
+          "origin": "https://vk.ru",
+          "form": {
+            "access_token": {
+              "from": "token",
+              "regex": "\"access_token\":\"([^\"]+)\"",
+              "onMissing": "login"
+            }
+          },
+          "parse": "json"
+        },
+        {
+          "key": "bell",
+          "url": "https://web.api.vk.ru/method/notifications.getUnreadCounters?v=5.282&client_id=6287487",
+          "method": "POST",
+          "origin": "https://vk.ru",
+          "form": {
+            "access_token": {
+              "from": "token",
+              "regex": "\"access_token\":\"([^\"]+)\"",
+              "onMissing": "login"
+            }
+          },
+          "parse": "json"
+        },
+        {
+          "key": "me",
+          "url": "https://web.api.vk.ru/method/users.get?v=5.282&client_id=6287487",
+          "method": "POST",
+          "origin": "https://vk.ru",
+          "form": {
+            "fields": "screen_name",
+            "access_token": {
+              "from": "token",
+              "regex": "\"access_token\":\"([^\"]+)\"",
+              "onMissing": "login"
+            }
+          },
+          "parse": "json"
+        }
+      ],
+      "label": {
+        "from": "me",
+        "json": "response[0].screen_name"
+      },
+      "errorIf": {
+        "from": "counters",
+        "json": "error"
+      },
+      "map": {
+        "dm": {
+          "from": "counters",
+          "json": "response.messages_unread_unmuted",
+          "zero": true
+        },
+        "follow": {
+          "from": "friends",
+          "json": "response.not_viewed_requests"
+        },
+        "other": {
+          "from": "bell",
+          "json": "response.counters.user"
+        }
+      },
+      "defaults": {
+        "other": {
+          "mode": "digest",
           "sound": false
         }
       }
