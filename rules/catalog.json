@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": 17,
+  "version": 18,
   "rules": [
     {
       "id": "gmail",
@@ -1189,7 +1189,7 @@
     },
     {
       "id": "vk",
-      "version": 1,
+      "version": 2,
       "name": "ВКонтакте",
       "mono": "Вк",
       "group": "social",
@@ -1299,7 +1299,7 @@
         },
         "follow": {
           "from": "friends",
-          "json": "response.not_viewed_requests"
+          "json": "response.all_requests"
         },
         "other": {
           "from": "bell",
