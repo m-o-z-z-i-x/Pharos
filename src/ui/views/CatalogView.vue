@@ -32,7 +32,6 @@
   // services people look for but the extension can not check honestly; shown with the reason instead of silence
   // services whose counters look reachable and are being added; shown so people know they are coming
   const PLANNED = [
-    { id: "vk", name: "ВКонтакте", mono: "Вк" },
     { id: "mailru", name: "Почта Mail.ru", mono: "@" },
     { id: "outlook", name: "Outlook.com", mono: "Ol" },
     { id: "stackoverflow", name: "Stack Overflow", mono: "So" },
@@ -45,25 +44,25 @@
 
   // COMPUTED
   // ---------------------------------------------------------------------------
-  const groups = computed(() => {
+  // the id too: a service with a cyrillic name is also searched in latin letters
+  const matches = (service) => {
     const needle = query.value.trim().toLowerCase();
+
+    return !needle || service.name.toLowerCase().includes(needle) || service.id.includes(needle);
+  };
+
+  const groups = computed(() => {
     const count = (service) => app.accounts.filter((account) => account.serviceId === service.id).length;
 
     return ORDER.map((group) => ({
       group,
 
       items: app.services
-        .filter((service) => service.group === group && (!needle || service.name.toLowerCase().includes(needle)))
+        .filter((service) => service.group === group && matches(service))
         .map((service) => ({ ...service, added: count(service) > 0, count: count(service) }))
         .sort((first, second) => byName(first.name, second.name)),
     })).filter((section) => section.items.length);
   });
-
-  const matches = (service) => {
-    const needle = query.value.trim().toLowerCase();
-
-    return !needle || service.name.toLowerCase().includes(needle) || service.id.includes(needle);
-  };
 
   const planned = computed(() => PLANNED.filter(matches).sort((first, second) => byName(first.name, second.name)));
 

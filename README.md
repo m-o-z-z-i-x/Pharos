@@ -31,7 +31,7 @@ Browser extension for Chrome and Firefox that checks your accounts every few min
 
 > [!NOTE]
 >
-> Supported now: Mastodon, Bluesky, Matrix (official APIs), Gmail, X (Twitter), LinkedIn, Instagram, Threads, Reddit, Pinterest, Medium, Dev.to, daily.dev, GitHub, GitLab, YouTube, Yandex Mail, Habr, Twitch, Notion and Facebook (through your browser sign-in)
+> Supported now: Mastodon, Bluesky, Matrix (official APIs), Gmail, X (Twitter), LinkedIn, Instagram, Threads, Reddit, Pinterest, Medium, Dev.to, daily.dev, GitHub, GitLab, YouTube, Yandex Mail, Habr, Twitch, Notion, Facebook and VK (through your browser sign-in)
 
 ## 🖥️ Screenshots
 
@@ -248,7 +248,7 @@ A check loads only what the counters need: the account name is read once, when c
 **Done**
 - [x] **Firefox Add-ons** - The extension passed the review and is published in the store
 - [x] **Chrome Web Store** - The extension passed the review and is published in the store
-- [x] **More services** - X (Twitter), LinkedIn, Instagram, Threads, Reddit, Pinterest, Medium, Dev.to, daily.dev, GitHub, GitLab, YouTube, Yandex Mail, Habr, Twitch, Notion, Facebook
+- [x] **More services** - X (Twitter), LinkedIn, Instagram, Threads, Reddit, Pinterest, Medium, Dev.to, daily.dev, GitHub, GitLab, YouTube, Yandex Mail, Habr, Twitch, Notion, Facebook, VK
 - [x] **Direct messages on Instagram** - Counted from the list of chats the way the site makes its badge
 - [x] **Direct messages on Threads** - The same mailbox: unread chats that are not muted
 - [x] **Snooze a service** - One service goes silent for an hour or until tomorrow without turning on quiet mode for all
@@ -258,7 +258,7 @@ A check loads only what the counters need: the account name is read once, when c
 - [x] **Open everything important** - One button in the popup opens a tab for each service with important news
 
 **Planned improvements**
-- [ ] **Even more services** - VK, Mail.ru, Outlook.com, Stack Overflow: their counters look reachable through the browser sign-in; the catalog shows them as in the works
+- [ ] **Even more services** - Mail.ru, Outlook.com, Stack Overflow: their counters look reachable through the browser sign-in; the catalog shows them as in the works
 - [ ] **Direct messages on Facebook** - The site has a counter of unread chats, but chats are end-to-end encrypted in the browser, so it still has to be tried on a real unread message; only notifications are counted for now
 - [ ] **Discord** - Its count needs a key to the whole account, which is unsafe to keep; the extension explains this in the catalog
 - [ ] **Telegram** - Its counters need a sign-in whose session key opens the whole account, which is unsafe to keep; the extension explains this in the catalog
